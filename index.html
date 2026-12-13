@@ -1,0 +1,3043 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="kiln">
+  <title>Aigües baixes · Prototip jugable (Fase 1)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Shippori+Mincho:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* 1. Kiln base tokens: unbleached linen and river clay */
+      --background: #f4f1ea;
+      --surface-container-low: #ebe6db;
+      --surface-container: #e3ddd0;
+      --surface-container-high: #d9d1c2;
+
+      --on-surface: #1c1b18;
+      --on-surface-variant: #5e5a51;
+
+      --outline: #1c1b18;
+      --outline-variant: #d2cbbd;
+
+      --primary: #1c1b18;
+      --on-primary: #f4f1ea;
+      --primary-container: #ebe6db;
+      --on-primary-container: #1c1b18;
+      --secondary: #4a5d46;
+      --tertiary: #9e3b2b;
+      --error: #9e2a22;
+      --on-error: #f4f1ea;
+
+      --data-1: #4a5d46;
+      --data-2: #9e3b2b;
+      --data-3: #1c1b18;
+      --data-4: #8a6f48;
+      --data-context: #c7bfb0;
+
+      /* 2. Project-specific craft & drought tokens (one blue: water) */
+      --water: #2c5b7a;
+      --water-deep: #1b3d54;
+      --water-wash: #dce7ee;
+      --cardboard: #cbb799;
+      --cardboard-dark: #9e8768;
+      --cardboard-light: #e5d8c3;
+      --ochre: #8a6f48;
+      --ochre-wash: #efe4cf;
+      --fire-amber: #c4682b;
+      --fire-glow: #f2d5b3;
+      --night-sky: #252b30;
+      --night-wash: #323940;
+      --paper-shadow: rgba(28, 27, 24, 0.14);
+      --paper-shadow-soft: rgba(28, 27, 24, 0.08);
+      --cinnabar-wash: rgba(158, 59, 43, 0.09);
+      --moss-wash: rgba(74, 93, 70, 0.12);
+      --notebook-rule: rgba(28, 27, 24, 0.09);
+
+      /* Fonts */
+      --font-headline: 'Shippori Mincho', serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'Geist Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.125rem;
+
+      /* Style effects */
+      --rule-sumi-left: 2px solid var(--outline);
+      --rule-sumi: 1px solid var(--outline);
+      --rule-linen: 1px solid var(--outline-variant);
+      --label-tracking: 0.12em;
+
+      /* 3. Shared semantic, scale, spacing & motion tokens */
+      --positive: #3e5b3a;
+      --warning: #94631f;
+      --focus: #9e3b2b;
+
+      --display-size: clamp(1.85rem, 1.4rem + 1.5vw, 2.5rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.55vw, 1.55rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { overflow-x: clip; margin: 0; padding: 0; }
+    header { position: static !important; }
+
+    body {
+      background-color: var(--surface-container);
+      background-image:
+        radial-gradient(circle at 20% 15%, var(--surface-container-low) 0%, transparent 55%),
+        repeating-linear-gradient(0deg, transparent, transparent 27px, var(--notebook-rule) 28px);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.58;
+      padding: var(--space-md);
+      min-height: 100vh;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+    }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Physical Notebook Shell */
+    .notebook-desk {
+      max-width: 1180px;
+      margin: 0 auto;
+      background: var(--background);
+      border: var(--rule-sumi);
+      border-radius: var(--rounded);
+      box-shadow:
+        6px 6px 0 var(--cardboard-dark),
+        12px 12px 24px var(--paper-shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Notebook binding strip on the left */
+    .notebook-desk::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 12px;
+      background: repeating-linear-gradient(
+        180deg,
+        var(--cardboard) 0px,
+        var(--cardboard) 16px,
+        var(--outline) 16px,
+        var(--outline) 18px,
+        var(--surface-container-high) 18px,
+        var(--surface-container-high) 26px
+      );
+      border-right: var(--rule-sumi);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .notebook-inner {
+      padding: var(--space-lg) var(--space-lg) var(--space-xl) calc(var(--space-lg) + 12px);
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    /* Masthead / Header */
+    .notebook-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-md);
+      padding-bottom: var(--space-md);
+      border-bottom: var(--rule-linen);
+    }
+
+    .header-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-xs);
+    }
+
+    .kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+      color: var(--secondary);
+    }
+
+    .display-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--display-size);
+      line-height: 1.08;
+      letter-spacing: -0.01em;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .subhead-moss {
+      font-family: var(--font-headline);
+      font-weight: 500;
+      font-size: var(--subhead-size);
+      color: var(--secondary);
+      margin: var(--space-xs) 0 0 0;
+      max-width: 62ch;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-md);
+      flex-shrink: 0;
+    }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    /* Vertical Cinnabar Seal Stamp (Kiln signature #1) */
+    .seal-stamp {
+      border: 1px solid var(--tertiary);
+      color: var(--tertiary);
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      letter-spacing: 0.14em;
+      padding: 0.375rem 0.3125rem;
+      writing-mode: vertical-rl;
+      text-transform: uppercase;
+      user-select: none;
+      background: var(--cinnabar-wash);
+    }
+
+    /* Progress Phase Strip */
+    .phase-ribbon {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-low);
+      border-left: var(--rule-sumi-left);
+      border-top: var(--rule-linen);
+      border-right: var(--rule-linen);
+      border-bottom: var(--rule-linen);
+    }
+
+    .step-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      align-items: center;
+    }
+
+    .step-pill {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: var(--space-xs) var(--space-sm);
+      border: var(--rule-linen);
+      background: var(--background);
+      color: var(--on-surface-variant);
+    }
+
+    .step-pill.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+
+    .step-pill.is-done {
+      background: var(--moss-wash);
+      color: var(--secondary);
+      border-color: var(--secondary);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      border: var(--rule-sumi);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+      text-decoration: none;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-container-high);
+      box-shadow: 2px 2px 0 var(--outline);
+      transform: translate(-1px, -1px);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translate(0, 0);
+      box-shadow: none;
+    }
+
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--on-surface-variant);
+      border-color: var(--on-surface-variant);
+      box-shadow: 2px 2px 0 var(--tertiary);
+    }
+
+    .btn-cinnabar {
+      background: var(--tertiary);
+      color: var(--on-error);
+      border-color: var(--tertiary);
+    }
+
+    .btn-cinnabar:hover:not(:disabled) {
+      background: var(--error);
+      border-color: var(--error);
+    }
+
+    .btn-water {
+      background: var(--water);
+      color: var(--on-primary);
+      border-color: var(--water-deep);
+    }
+
+    .btn-water:hover:not(:disabled) {
+      background: var(--water-deep);
+    }
+
+    .btn-compact {
+      min-height: 36px;
+      padding: 0 var(--space-sm);
+    }
+
+    .btn-toggle.is-on {
+      background: var(--secondary);
+      color: var(--on-primary);
+      border-color: var(--secondary);
+    }
+
+    /* Main Workspace Grid */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .workspace-grid * { min-width: 0; }
+
+    /* Washi Card (Kiln signature #2) */
+    .washi-card {
+      background: var(--surface-container-low);
+      border-left: var(--rule-sumi-left);
+      border-top: var(--rule-linen);
+      border-right: var(--rule-linen);
+      border-bottom: var(--rule-linen);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+    }
+
+    .washi-card.is-cinnabar {
+      border-left-color: var(--tertiary);
+      background: var(--cinnabar-wash);
+    }
+
+    .washi-card.is-water {
+      border-left-color: var(--water);
+      background: var(--water-wash);
+    }
+
+    .section-heading {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--headline-size);
+      line-height: 1.18;
+      margin: 0 0 var(--space-xs) 0;
+      color: var(--on-surface);
+    }
+
+    .sub-heading {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      line-height: 1.25;
+      margin: 0 0 var(--space-xs) 0;
+      color: var(--on-surface);
+    }
+
+    /* Cardboard & Cutout-Paper Diorama Stage */
+    .diorama-frame {
+      position: relative;
+      background: var(--cardboard-light);
+      border: 2px solid var(--outline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm);
+      box-shadow: 4px 4px 0 var(--cardboard-dark);
+      margin-bottom: var(--space-md);
+    }
+
+    /* Masking tape corners on the diorama */
+    .tape-corner {
+      position: absolute;
+      width: 38px;
+      height: 14px;
+      background: var(--ochre-wash);
+      border: 1px solid var(--cardboard-dark);
+      opacity: 0.9;
+      z-index: 3;
+      pointer-events: none;
+    }
+    .tape-tl { top: -6px; left: 10px; transform: rotate(-12deg); }
+    .tape-tr { top: -6px; right: 10px; transform: rotate(10deg); }
+
+    .diorama-svg-wrap {
+      position: relative;
+      width: 100%;
+      min-height: 240px;
+      background: var(--surface-container-low);
+      border: var(--rule-sumi);
+      overflow: hidden;
+    }
+
+    .diorama-svg-wrap svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .diorama-caption {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-top: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* Resource Ledger Strip */
+    .resources-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .resource-tile {
+      background: var(--surface-container-low);
+      border-left: var(--rule-sumi-left);
+      border-top: var(--rule-linen);
+      border-right: var(--rule-linen);
+      border-bottom: var(--rule-linen);
+      padding: var(--space-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .resource-tile.is-water {
+      border-left-color: var(--water);
+    }
+
+    .resource-tile.is-warning {
+      border-left-color: var(--tertiary);
+      background: var(--cinnabar-wash);
+    }
+
+    .resource-val {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 1.45rem;
+      line-height: 1.1;
+      font-variant-numeric: lining-nums tabular-nums;
+      color: var(--on-surface);
+    }
+
+    .resource-note {
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Survivor Cutout Cards */
+    .survivors-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .survivor-card {
+      background: var(--background);
+      border: var(--rule-sumi);
+      box-shadow: 3px 3px 0 var(--cardboard);
+      padding: var(--space-sm);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .survivor-card.is-critical {
+      border-color: var(--tertiary);
+      box-shadow: 3px 3px 0 var(--tertiary);
+    }
+
+    .survivor-head {
+      display: flex;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    .portrait-box {
+      width: 52px;
+      height: 58px;
+      flex-shrink: 0;
+      background: var(--cardboard-light);
+      border: var(--rule-sumi);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .survivor-name {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 1rem;
+      margin: 0;
+      line-height: 1.2;
+    }
+
+    .survivor-role {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--secondary);
+    }
+
+    .stat-bars {
+      display: grid;
+      gap: 4px;
+    }
+
+    .stat-row {
+      display: grid;
+      grid-template-columns: 56px minmax(0, 1fr) 36px;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      color: var(--on-surface-variant);
+    }
+
+    .bar-track {
+      height: 7px;
+      background: var(--surface-container-high);
+      border: 1px solid var(--outline-variant);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--secondary);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+
+    .bar-fill.is-warn { background: var(--ochre); }
+    .bar-fill.is-danger { background: var(--tertiary); }
+    .bar-fill.is-water { background: var(--water); }
+
+    .attitude-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding-top: 4px;
+      border-top: var(--rule-linen);
+      font-size: 0.75rem;
+    }
+
+    .tag-chip {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 2px 6px;
+      border: var(--rule-linen);
+      background: var(--surface-container-low);
+      color: var(--secondary);
+    }
+
+    .tag-chip.is-cinnabar {
+      border-color: var(--tertiary);
+      color: var(--tertiary);
+      background: var(--cinnabar-wash);
+    }
+
+    .tag-chip.is-water {
+      border-color: var(--water);
+      color: var(--water-deep);
+      background: var(--water-wash);
+    }
+
+    /* Prologue Timer & Action Cards */
+    .prologue-timer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding: var(--space-md);
+      background: var(--water-wash);
+      border: 2px solid var(--water-deep);
+      margin-bottom: var(--space-md);
+    }
+
+    .timer-readout {
+      font-family: var(--font-label);
+      font-size: clamp(1.75rem, 1.3rem + 1.5vw, 2.35rem);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--water-deep);
+      line-height: 1;
+    }
+
+    .timer-readout.is-urgent {
+      color: var(--tertiary);
+    }
+
+    .actions-list {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .action-item {
+      background: var(--background);
+      border: var(--rule-sumi);
+      padding: var(--space-sm) var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      box-shadow: 2px 2px 0 var(--cardboard);
+    }
+
+    .action-item.is-done {
+      background: var(--moss-wash);
+      border-color: var(--secondary);
+      box-shadow: none;
+    }
+
+    .action-item.is-busy {
+      background: var(--ochre-wash);
+      border-color: var(--ochre);
+    }
+
+    .action-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+
+    /* Task assignment selector */
+    .assign-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+      gap: var(--space-sm);
+      align-items: end;
+      padding: var(--space-sm);
+      background: var(--background);
+      border: var(--rule-linen);
+    }
+
+    .field-label {
+      display: block;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--secondary);
+      margin-bottom: 4px;
+    }
+
+    select.notebook-select, input.notebook-input {
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 34px 8px 10px;
+      border: var(--rule-sumi);
+      border-radius: var(--rounded);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      font-size: var(--body-size);
+    }
+
+    /* Choice buttons for Situation Cards, Conversations, Notebook */
+    .choice-stack {
+      display: grid;
+      gap: var(--space-sm);
+      margin-top: var(--space-sm);
+    }
+
+    .choice-card {
+      text-align: left;
+      width: 100%;
+      min-height: 48px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border: var(--rule-sumi);
+      border-left: 3px solid var(--outline);
+      color: var(--on-surface);
+      cursor: pointer;
+      display: grid;
+      gap: 4px;
+      transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    .choice-card:hover:not(:disabled) {
+      background: var(--surface-container-low);
+      box-shadow: 3px 3px 0 var(--cardboard-dark);
+      transform: translate(-1px, -1px);
+    }
+
+    .choice-card.is-selected {
+      background: var(--ochre-wash);
+      border-left-color: var(--tertiary);
+      box-shadow: 3px 3px 0 var(--tertiary);
+    }
+
+    .choice-card:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .choice-title {
+      font-weight: 600;
+      font-size: var(--body-size);
+      color: var(--on-surface);
+    }
+
+    .choice-sub {
+      font-size: 0.84rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Rationing checkboxes/toggles */
+    .ration-grid {
+      display: grid;
+      gap: var(--space-xs);
+      margin: var(--space-sm) 0;
+    }
+
+    .ration-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--background);
+      border: var(--rule-linen);
+    }
+
+    .ration-toggles {
+      display: flex;
+      gap: var(--space-xs);
+      flex-wrap: wrap;
+    }
+
+    /* Clues & Notebook Ledger Sidebar */
+    .sidebar-stack {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .clue-list {
+      list-style: none;
+      padding: 0;
+      margin: var(--space-xs) 0 0 0;
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .clue-item {
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--background);
+      border-left: 2px solid var(--tertiary);
+      font-size: 0.875rem;
+    }
+
+    .clue-item.is-empty {
+      border-left-color: var(--outline-variant);
+      color: var(--on-surface-variant);
+      font-style: italic;
+    }
+
+    .notebook-page-entry {
+      padding: var(--space-sm);
+      background: var(--background);
+      border: var(--rule-linen);
+      border-left: 3px solid var(--outline);
+      margin-top: var(--space-xs);
+      font-family: var(--font-headline);
+      font-size: 0.95rem;
+    }
+
+    .commission-note {
+      margin-top: var(--space-xs);
+      padding: var(--space-xs) var(--space-sm);
+      border-left: 2px solid var(--tertiary);
+      background: var(--cinnabar-wash);
+      color: var(--tertiary);
+      font-family: var(--font-label);
+      font-size: 0.78rem;
+    }
+
+    /* Log feed */
+    .log-feed {
+      max-height: 220px;
+      overflow-y: auto;
+      display: grid;
+      gap: 6px;
+      padding-right: 4px;
+    }
+
+    .log-entry {
+      font-size: 0.85rem;
+      padding-bottom: 6px;
+      border-bottom: var(--rule-linen);
+    }
+
+    .log-tag {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      text-transform: uppercase;
+      color: var(--secondary);
+      margin-right: 6px;
+    }
+
+    /* Designer insight drawer */
+    .designer-box {
+      background: var(--ochre-wash);
+      border: 1px dashed var(--ochre);
+      padding: var(--space-sm);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      display: grid;
+      gap: 4px;
+    }
+
+    /* Dialogue speech box */
+    .dialogue-box {
+      background: var(--background);
+      border: var(--rule-sumi);
+      border-left: 4px solid var(--secondary);
+      padding: var(--space-md);
+      margin-top: var(--space-sm);
+      box-shadow: 3px 3px 0 var(--cardboard);
+    }
+
+    .dialogue-box.is-ricard { border-left-color: var(--tertiary); }
+    .dialogue-box.is-dani { border-left-color: var(--water); }
+    .dialogue-box.is-montse { border-left-color: var(--secondary); }
+
+    .dialogue-quote {
+      font-family: var(--font-headline);
+      font-size: 1.05rem;
+      line-height: 1.5;
+      margin: var(--space-xs) 0;
+    }
+
+    /* Inline status banner */
+    .inline-notice {
+      padding: var(--space-sm) var(--space-md);
+      background: var(--ochre-wash);
+      border-left: 3px solid var(--ochre);
+      font-size: 0.875rem;
+      margin-bottom: var(--space-sm);
+    }
+
+    .inline-notice.is-alert {
+      background: var(--cinnabar-wash);
+      border-left-color: var(--tertiary);
+      color: var(--tertiary);
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 900px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      body { padding: var(--space-xs); }
+      .notebook-inner { padding: var(--space-md) var(--space-sm) var(--space-lg) calc(var(--space-sm) + 12px); }
+      .notebook-header { flex-direction: column; }
+      .header-right { width: 100%; justify-content: space-between; }
+      .survivors-grid { grid-template-columns: 1fr; }
+      .assign-row { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="notebook-desk">
+    <div class="notebook-inner">
+      <header class="notebook-header">
+        <div>
+          <div class="header-meta">
+            <span class="kicker">Prototip jugable · Fase 1</span>
+            <span class="tag-chip is-water" id="header-water-tag">Pantà de Vallfosca · 12%</span>
+          </div>
+          <h1 class="display-title">Aigües baixes</h1>
+          <p class="subhead-moss">Quadern de camp de l’Àlex Serra · Pròleg de 90 segons i dies 1–3 a Vilanera</p>
+        </div>
+        <div class="header-right">
+          <div class="header-controls">
+            <button type="button" class="btn btn-compact btn-toggle" id="btn-sound" onclick="toggleSound()" aria-pressed="false">
+              So ambient: Off
+            </button>
+            <button type="button" class="btn btn-compact btn-toggle" id="btn-designer" onclick="toggleDesignerMode()" aria-pressed="false">
+              Vista proves: Off
+            </button>
+            <button type="button" class="btn btn-compact" id="btn-reset" onclick="handleResetClick(this)">
+              Reiniciar
+            </button>
+          </div>
+          <div class="seal-stamp" aria-hidden="true">EXPEDIENT · 01</div>
+        </div>
+      </header>
+
+      <nav class="phase-ribbon" aria-label="Progrés de la partida">
+        <div class="step-pills" id="step-pills"></div>
+        <div class="kicker" id="phase-status-label">Preparant el quadern…</div>
+      </nav>
+
+      <div id="app-root"></div>
+
+      <footer style="border-top: var(--rule-linen); padding-top: var(--space-md); display: flex; justify-content: space-between; flex-wrap: wrap; gap: var(--space-sm); font-size: 0.8125rem; color: var(--on-surface-variant);">
+        <span>Aigües baixes (nom intern: CRASH AIRPLANE) · Prototip narratiu de supervivència per a navegador.</span>
+        <span>Tot el que apuntes al quadern pesa davant la comissió.</span>
+      </footer>
+    </div>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    /* =========================================================================
+       AIGÜES BAIXES · FASE 1 PROTOTYPE ENGINE
+       All data strings use backtick template literals to safely allow Catalan
+       apostrophes (l'avió, d'aigua, s'enfonsa, l'Àlex, etc.).
+       ========================================================================= */
+
+    const SURVIVOR_META = {
+      alex: {
+        id: `alex`,
+        name: `Àlex Serra`,
+        age: 31,
+        role: `Passatger · Llibreter (Tu)`,
+        ability: `Observa, pregunta i redacta el quadern`,
+        secretHint: `Anava a un casament a La Seu d’Urgell.`
+      },
+      ricard: {
+        id: `ricard`,
+        name: `Ricard Bosch`,
+        age: 58,
+        role: `Comandant de vol`,
+        ability: `Inconscient al principi; coneix la veritat del desviament`,
+        secretHint: `Repeteix en deliri: «el paquet… al seient…».`
+      },
+      dani: {
+        id: `dani`,
+        name: `Dani Ferrer`,
+        age: 24,
+        role: `Repartidor · Passatger`,
+        ability: `Bono +1 a Pescar i Bussejar al fuselatge`,
+        secretHint: `Humor negre al foc; no perd detall del que passa.`
+      },
+      montse: {
+        id: `montse`,
+        name: `Montse Pujol`,
+        age: 67,
+        role: `Mestra jubilada · Nascuda a Vilanera`,
+        ability: `Bono +1 a Explorar Vilanera i Cuidar ferits (herbes)`,
+        secretHint: `Coneix cada pedra del poble ofegat i la campana.`
+      }
+    };
+
+    const PROLOGUE_ACTIONS = [
+      {
+        id: `help_ricard`,
+        title: `Deslligar el comandant Ricard`,
+        detail: `Està atrapat a la cabina del morro, on l’aigua entra més de pressa.`,
+        durationSec: 16,
+        isObject: false,
+        effectLabel: `Evita lesions greus al Ricard · +15 Confiança · Pista primerenca`
+      },
+      {
+        id: `help_montse`,
+        title: `Alliberar la Montse Pujol`,
+        detail: `El seu cinturó s’ha encallat sota una fila de seients inclinada.`,
+        durationSec: 13,
+        isObject: false,
+        effectLabel: `Evita esquinç al turmell · +20 Confiança`
+      },
+      {
+        id: `help_dani`,
+        title: `Obrir la porta posterior amb en Dani`,
+        detail: `Coordineu l’empenta per obrir la sortida d’emergència sobre l’ala.`,
+        durationSec: 11,
+        isObject: false,
+        effectLabel: `Sortida neta · +15 Confiança Dani`
+      },
+      {
+        id: `grab_medkit`,
+        title: `Arrencar la farmaciola de paret`,
+        detail: `Ocupa una mà. Conté benes, antisèptic i calmants bàsics.`,
+        durationSec: 14,
+        isObject: true,
+        effectLabel: `+2 Medicina des del Dia 1`
+      },
+      {
+        id: `grab_radio`,
+        title: `Agafar la ràdio VHF de mà`,
+        detail: `Ocupa una mà. Permet enviar senyal de rescat i escoltar freqüències.`,
+        durationSec: 15,
+        isObject: true,
+        effectLabel: `Desbloqueja Ràdio VHF (+Senyal cada dia)`
+      },
+      {
+        id: `grab_flightlog`,
+        title: `Agafar el quadern de vol del comandant`,
+        detail: `Ocupa una mà. Carpeta impermeabilitzada al tauler del pilot.`,
+        durationSec: 13,
+        isObject: true,
+        effectLabel: `Pista directa sobre l’hora del desviament`
+      },
+      {
+        id: `grab_rations`,
+        title: `Agafar ampolles i galetes del carro`,
+        detail: `Ocupa una mà. Bosses segellades d’aigua mineral i racions.`,
+        durationSec: 12,
+        isObject: true,
+        effectLabel: `+3 Aigua potable i +2 Menjar`
+      }
+    ];
+
+    const TASKS = [
+      { id: `fuselage`, label: `Bussejar / Buscar al fuselatge`, bonusFor: `dani`, desc: `Recupera menjar, aigua o objectes que van quedar a l’avió.` },
+      { id: `fish`, label: `Pescar al pantà`, bonusFor: `dani`, desc: `+2 Menjar (+3 si hi va en Dani).` },
+      { id: `wood`, label: `Fer llenya a les cases baixes`, bonusFor: null, desc: `+2 Escalfor per al foc i la nit.` },
+      { id: `explore`, label: `Explorar les ruïnes de Vilanera`, bonusFor: `montse`, desc: `La Montse hi troba herbes (+1 Medicina) i pistes del poble.` },
+      { id: `boil`, label: `Bullir aigua del pantà`, bonusFor: null, desc: `Consumeix 1 Escalfor per fer +3 Aigua potable.` },
+      { id: `signal`, label: `Mantenir foc de senyal / Ràdio`, bonusFor: null, desc: `Consumeix 1 Escalfor · +14% Senyal (+22% amb ràdio).` },
+      { id: `care_ricard`, label: `Cuidar el Ricard Bosch`, bonusFor: `montse`, desc: `Estabilitza el comandant i permet observar símptomes.` }
+    ];
+
+    function createInitialState() {
+      return {
+        screen: `cover`, // cover | prologue | day | epilogue
+        day: 1, // 1..3
+        phase: `morning`, // morning | afternoon | night
+        afternoonStep: `situation`, // situation | ration | talk | notebook_read
+        designerMode: false,
+        soundOn: false,
+
+        prologue: {
+          timeLeft: 90.0,
+          activeActionId: null,
+          activeProgress: 0,
+          completed: [],
+          objectsCarried: 0,
+          maxObjects: 2,
+          finished: false,
+          escapedEarly: false
+        },
+
+        resources: {
+          heat: 3,
+          water: 2,
+          food: 2,
+          meds: 0,
+          signal: 5,
+          reservoirPct: 12
+        },
+
+        flags: {
+          hasRadio: false,
+          hasFlightLog: false,
+          insulinCaseFound: false,
+          flightLogExamined: false,
+          ricardLucidDay3: false,
+          notebookReadEventDone: false,
+          notebookReadReaction: ``
+        },
+
+        clues: [], // array of { id, day, title, text }
+
+        survivors: {
+          alex: { health: 90, cold: 20, hunger: 15, trust: 100, statusNote: `Sencer, però xop` },
+          ricard: { health: 42, cold: 35, hunger: 20, trust: 50, statusNote: `Inconscient · Deliri`, conscious: false },
+          dani: { health: 85, cold: 25, hunger: 20, trust: 55, statusNote: `Actiu` },
+          montse: { health: 78, cold: 30, hunger: 15, trust: 55, statusNote: `Serena` }
+        },
+
+        morningAssignments: {
+          alex: `wood`,
+          dani: `fish`,
+          montse: `explore`
+        },
+        morningDone: false,
+
+        situationChosen: null,
+        situationOutcomeText: ``,
+
+        rations: {
+          alex: { water: true, food: true, meds: false },
+          ricard: { water: true, food: false, meds: false },
+          dani: { water: true, food: true, meds: false },
+          montse: { water: true, food: true, meds: false },
+          fireHeat: 1
+        },
+        rationsApplied: false,
+
+        talkedTo: null,
+        talkDialogue: null,
+
+        notebookEntries: [], // { day, version: 'certa'|'suavitzada'|'falsa', title, text, realitySummary }
+        selectedNotebookVersion: null,
+
+        log: []
+      };
+    }
+
+    let state = createInitialState();
+    let prologueInterval = null;
+    let audioCtx = null;
+    let ambientTimer = null;
+
+    /* =========================================================================
+       PERSISTENCE (notebookAppApi)
+       ========================================================================= */
+    async function saveState() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+          await window.notebookAppApi.setAppState(state);
+        }
+      } catch (e) {
+        // Ignore transient save errors in preview
+      }
+    }
+
+    function mergeRestoredState(saved) {
+      const fresh = createInitialState();
+      if (!saved || typeof saved !== `object`) return fresh;
+      return {
+        ...fresh,
+        ...saved,
+        prologue: { ...fresh.prologue, ...(saved.prologue || {}) },
+        resources: { ...fresh.resources, ...(saved.resources || {}) },
+        flags: { ...fresh.flags, ...(saved.flags || {}) },
+        survivors: {
+          alex: { ...fresh.survivors.alex, ...((saved.survivors && saved.survivors.alex) || {}) },
+          ricard: { ...fresh.survivors.ricard, ...((saved.survivors && saved.survivors.ricard) || {}) },
+          dani: { ...fresh.survivors.dani, ...((saved.survivors && saved.survivors.dani) || {}) },
+          montse: { ...fresh.survivors.montse, ...((saved.survivors && saved.survivors.montse) || {}) }
+        },
+        morningAssignments: { ...fresh.morningAssignments, ...(saved.morningAssignments || {}) },
+        rations: { ...fresh.rations, ...(saved.rations || {}) },
+        clues: Array.isArray(saved.clues) ? saved.clues : [],
+        notebookEntries: Array.isArray(saved.notebookEntries) ? saved.notebookEntries : [],
+        log: Array.isArray(saved.log) ? saved.log : []
+      };
+    }
+
+    /* =========================================================================
+       SUBTLE SYNTHESIZED AMBIENT AUDIO (Web Audio API)
+       ========================================================================= */
+    function toggleSound() {
+      state.soundOn = !state.soundOn;
+      const btn = document.getElementById(`btn-sound`);
+      if (btn) {
+        btn.classList.toggle(`is-on`, state.soundOn);
+        btn.setAttribute(`aria-pressed`, state.soundOn ? `true` : `false`);
+        btn.textContent = state.soundOn ? `So ambient: On` : `So ambient: Off`;
+      }
+      if (state.soundOn) {
+        startAmbientAudio();
+        playDripOrBell(false);
+      } else {
+        stopAmbientAudio();
+      }
+      saveState();
+    }
+
+    function startAmbientAudio() {
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          audioCtx = new Ctx();
+        }
+        if (audioCtx.state === `suspended`) audioCtx.resume();
+        if (ambientTimer) clearInterval(ambientTimer);
+        ambientTimer = setInterval(() => {
+          if (!state.soundOn) return;
+          playDripOrBell(Math.random() < 0.16);
+        }, 4200);
+      } catch (e) {
+        // Audio optional
+      }
+    }
+
+    function stopAmbientAudio() {
+      if (ambientTimer) {
+        clearInterval(ambientTimer);
+        ambientTimer = null;
+      }
+    }
+
+    function playDripOrBell(isBell) {
+      try {
+        if (!audioCtx || !state.soundOn) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        if (isBell) {
+          osc.type = `sine`;
+          osc.frequency.setValueAtTime(293.66, now); // D4 distant drowned bell
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(0.035, now + 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.8);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 2.9);
+        } else {
+          osc.type = `triangle`;
+          osc.frequency.setValueAtTime(640 + Math.random() * 240, now);
+          osc.frequency.exponentialRampToValueAtTime(320, now + 0.08);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(0.025, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.16);
+        }
+      } catch (e) {}
+    }
+
+    /* =========================================================================
+       HELPERS
+       ========================================================================= */
+    function clamp(val, min, max) {
+      return Math.max(min, Math.min(max, val));
+    }
+
+    function addLog(tag, text) {
+      state.log.unshift({ tag, text });
+      if (state.log.length > 28) state.log.length = 28;
+    }
+
+    function addClue(id, title, text) {
+      if (state.clues.some(c => c.id === id)) return false;
+      state.clues.push({ id, day: state.day, title, text });
+      addLog(`Pista`, `${title}: ${text}`);
+      return true;
+    }
+
+    function adjustTrust(survivorId, delta) {
+      const s = state.survivors[survivorId];
+      if (!s) return;
+      s.trust = clamp(s.trust + delta, 0, 100);
+    }
+
+    function adjustStat(survivorId, stat, delta) {
+      const s = state.survivors[survivorId];
+      if (!s) return;
+      s[stat] = clamp(s[stat] + delta, 0, 100);
+    }
+
+    function trustLabel(val) {
+      if (val >= 72) return { text: `Lleial`, cls: `` };
+      if (val >= 52) return { text: `Obert`, cls: `` };
+      if (val >= 35) return { text: `Cautelós`, cls: `is-water` };
+      return { text: `Recelós`, cls: `is-cinnabar` };
+    }
+
+    function toggleDesignerMode() {
+      state.designerMode = !state.designerMode;
+      const btn = document.getElementById(`btn-designer`);
+      if (btn) {
+        btn.classList.toggle(`is-on`, state.designerMode);
+        btn.setAttribute(`aria-pressed`, state.designerMode ? `true` : `false`);
+        btn.textContent = state.designerMode ? `Vista proves: On` : `Vista proves: Off`;
+      }
+      saveState();
+      render();
+    }
+
+    function handleResetClick(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Prem un altre cop`;
+        btn.classList.add(`btn-cinnabar`);
+        setTimeout(() => {
+          if (btn && btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            btn.textContent = `Reiniciar`;
+            btn.classList.remove(`btn-cinnabar`);
+          }
+        }, 3500);
+        return;
+      }
+      btn.dataset.armed = `false`;
+      btn.textContent = `Reiniciar`;
+      btn.classList.remove(`btn-cinnabar`);
+      stopPrologueTimer();
+      const keepSound = state.soundOn;
+      const keepDesigner = state.designerMode;
+      state = createInitialState();
+      state.soundOn = keepSound;
+      state.designerMode = keepDesigner;
+      saveState();
+      render();
+    }
+
+    /* =========================================================================
+       PROLOGUE REAL-TIME ENGINE (90 SECONDS)
+       ========================================================================= */
+    function startPrologue() {
+      state = createInitialState();
+      state.screen = `prologue`;
+      state.day = 0;
+      addLog(`Pròleg`, `Impacte al pantà de Vallfosca. L’aigua entra pel morro de l’avió-taxi.`);
+      startPrologueTimer();
+      saveState();
+      render();
+    }
+
+    function startPrologueTimer() {
+      stopPrologueTimer();
+      prologueInterval = setInterval(() => {
+        if (state.screen !== `prologue` || state.prologue.finished) {
+          stopPrologueTimer();
+          return;
+        }
+        const dt = 0.1;
+        state.prologue.timeLeft = Math.max(0, +(state.prologue.timeLeft - dt).toFixed(1));
+
+        if (state.prologue.activeActionId) {
+          const act = PROLOGUE_ACTIONS.find(a => a.id === state.prologue.activeActionId);
+          if (act) {
+            state.prologue.activeProgress += dt;
+            if (state.prologue.activeProgress >= act.durationSec) {
+              completePrologueAction(act);
+            }
+          }
+        }
+
+        if (state.prologue.timeLeft <= 0) {
+          finishPrologue(false);
+          return;
+        }
+        updatePrologueLiveDom();
+      }, 100);
+    }
+
+    function stopPrologueTimer() {
+      if (prologueInterval) {
+        clearInterval(prologueInterval);
+        prologueInterval = null;
+      }
+    }
+
+    function triggerPrologueAction(actionId) {
+      if (state.screen !== `prologue` || state.prologue.finished) return;
+      if (state.prologue.activeActionId) return;
+      if (state.prologue.completed.includes(actionId)) return;
+      const act = PROLOGUE_ACTIONS.find(a => a.id === actionId);
+      if (!act) return;
+      if (act.isObject && state.prologue.objectsCarried >= state.prologue.maxObjects) return;
+
+      state.prologue.activeActionId = actionId;
+      state.prologue.activeProgress = 0;
+      render();
+    }
+
+    function cancelPrologueAction() {
+      state.prologue.activeActionId = null;
+      state.prologue.activeProgress = 0;
+      render();
+    }
+
+    function completePrologueAction(act) {
+      state.prologue.activeActionId = null;
+      state.prologue.activeProgress = 0;
+      state.prologue.completed.push(act.id);
+      if (act.isObject) {
+        state.prologue.objectsCarried += 1;
+      }
+
+      if (act.id === `help_ricard`) {
+        adjustStat(`ricard`, `health`, 22);
+        adjustStat(`ricard`, `cold`, -10);
+        adjustTrust(`ricard`, 15);
+        state.survivors.ricard.statusNote = `Ferit però estabilitzat`;
+        addLog(`Pròleg`, `Deslligues el Ricard mentre l’aigua li arriba al pit. Et busca la mà tremolant i murmura: «El paquet… al seient…».`);
+        addClue(`ricard_hands_day0`, `Mans tremoloses i «el paquet»`, `En rescatar-lo de la cabina, el Ricard tremolava fora del normal i cercava desesperat un paquet petit.`);
+      } else if (act.id === `help_montse`) {
+        adjustStat(`montse`, `health`, 14);
+        adjustTrust(`montse`, 20);
+        addLog(`Pròleg`, `Alliberes el cinturó de la Montse. No perd la calma i t’indica el camí cap a les cases de pedra de Vilanera.`);
+      } else if (act.id === `help_dani`) {
+        adjustStat(`dani`, `health`, 10);
+        adjustTrust(`dani`, 15);
+        addLog(`Pròleg`, `Tu i en Dani esbotzeu la porta sobre l’ala. «Avui em guanyo la propina», et diu entre dents.`);
+      } else if (act.id === `grab_medkit`) {
+        state.resources.meds += 2;
+        addLog(`Pròleg`, `Arrenques la farmaciola de paret (+2 Medicina).`);
+      } else if (act.id === `grab_radio`) {
+        state.flags.hasRadio = true;
+        state.resources.signal += 10;
+        addLog(`Pròleg`, `Salves la ràdio VHF de mà (+10% Senyal inicial).`);
+      } else if (act.id === `grab_flightlog`) {
+        state.flags.hasFlightLog = true;
+        addLog(`Pròleg`, `Agafes el quadern de vol del comandant abans que quedi submergit.`);
+        addClue(`flightlog_saved`, `Quadern de vol recuperat`, `El comandant va canviar el rumb cap a Vallfosca 11 minuts abans d’entrar a la tempesta.`);
+      } else if (act.id === `grab_rations`) {
+        state.resources.water += 3;
+        state.resources.food += 2;
+        addLog(`Pròleg`, `T’endús les bosses del carro (+3 Aigua potable, +2 Menjar).`);
+      }
+
+      saveState();
+      render();
+    }
+
+    function finishPrologue(early) {
+      stopPrologueTimer();
+      state.prologue.finished = true;
+      state.prologue.escapedEarly = !!early;
+
+      const done = state.prologue.completed;
+      if (!done.includes(`help_ricard`)) {
+        adjustStat(`ricard`, `health`, -12);
+        adjustStat(`ricard`, `cold`, 20);
+        adjustTrust(`ricard`, -12);
+        state.survivors.ricard.statusNote = `Ferida greu · Hipotèrmia`;
+        addLog(`Pròleg`, `No vas arribar a temps al morro: en Dani ha hagut de treure el Ricard a última hora, mig ofegat.`);
+      }
+      if (!done.includes(`help_montse`)) {
+        adjustStat(`montse`, `health`, -10);
+        adjustTrust(`montse`, -12);
+        state.survivors.montse.statusNote = `Turmell torçat`;
+        addLog(`Pròleg`, `La Montse s’ha alliberat sola fent palanca i s’ha fet mal al turmell.`);
+      }
+      if (!done.includes(`help_dani`)) {
+        adjustTrust(`dani`, -8);
+        adjustStat(`dani`, `cold`, 10);
+      }
+
+      state.screen = `day`;
+      state.day = 1;
+      state.phase = `morning`;
+      state.afternoonStep = `situation`;
+      state.morningDone = false;
+      addLog(`Dia 1`, `Arribeu xops a les ruïnes de Vilanera. La boira cobreix el pantà al 12% i la cua de l’avió sobresurt del fang.`);
+      if (state.soundOn) playDripOrBell(true);
+      saveState();
+      render();
+    }
+
+    function updatePrologueLiveDom() {
+      const tEl = document.getElementById(`prologue-timer-val`);
+      if (tEl) {
+        tEl.textContent = `${state.prologue.timeLeft.toFixed(1)}s`;
+        tEl.classList.toggle(`is-urgent`, state.prologue.timeLeft <= 20);
+      }
+      const waterEl = document.getElementById(`diorama-cabin-water`);
+      if (waterEl) {
+        const pct = 1 - (state.prologue.timeLeft / 90);
+        const y = 175 - pct * 105;
+        waterEl.setAttribute(`y`, y.toFixed(1));
+        waterEl.setAttribute(`height`, (220 - y).toFixed(1));
+      }
+      const progBar = document.getElementById(`prologue-active-bar`);
+      const progText = document.getElementById(`prologue-active-sec`);
+      if (progBar && state.prologue.activeActionId) {
+        const act = PROLOGUE_ACTIONS.find(a => a.id === state.prologue.activeActionId);
+        if (act) {
+          const pct = Math.min(100, (state.prologue.activeProgress / act.durationSec) * 100);
+          progBar.style.width = `${pct.toFixed(1)}%`;
+          if (progText) {
+            const rem = Math.max(0, act.durationSec - state.prologue.activeProgress).toFixed(1);
+            progText.textContent = `Resten ${rem}s…`;
+          }
+        }
+      }
+    }
+
+    /* =========================================================================
+       DAILY LOOP: MORNING TASKS
+       ========================================================================= */
+    function setMorningTask(survivorId, taskId) {
+      state.morningAssignments[survivorId] = taskId;
+      saveState();
+      render();
+    }
+
+    function executeMorningTasks() {
+      if (state.morningDone) return;
+      const actors = [`alex`, `dani`, `montse`];
+      if (state.day === 3 && state.survivors.ricard.conscious) {
+        actors.push(`ricard`);
+      }
+
+      actors.forEach(actorId => {
+        const taskId = state.morningAssignments[actorId] || `wood`;
+        const name = SURVIVOR_META[actorId].name.split(` `)[0];
+
+        if (taskId === `fish`) {
+          const amt = actorId === `dani` ? 3 : 2;
+          state.resources.food += amt;
+          addLog(`Matí`, `${name} pesca entre les parets negades (+${amt} Menjar).`);
+        } else if (taskId === `wood`) {
+          state.resources.heat += 2;
+          addLog(`Matí`, `${name} arrenca bigues seques de les cases baixes (+2 Escalfor).`);
+        } else if (taskId === `boil`) {
+          if (state.resources.heat >= 1) {
+            state.resources.heat -= 1;
+            state.resources.water += 3;
+            addLog(`Matí`, `${name} bull aigua del pantà en una llauna (-1 Escalfor, +3 Aigua potable).`);
+          } else {
+            state.resources.water += 1;
+            addLog(`Matí`, `${name} recull aigua de pluja acumulada sense foc (+1 Aigua potable).`);
+          }
+        } else if (taskId === `explore`) {
+          if (actorId === `montse`) {
+            state.resources.meds += 1;
+            addLog(`Matí`, `La Montse coneix els horts antics i recull herbes febrífugues (+1 Medicina).`);
+            if (state.day === 1) {
+              addClue(`montse_vilanera`, `La memòria de Vilanera`, `La Montse assenyala les línies de llot a les façanes: «Si la presa obra comportes, aquest pis desapareix en dues nits».`);
+            }
+          } else {
+            state.resources.heat += 1;
+            state.resources.water += 1;
+            addLog(`Matí`, `${name} escorcolla una pallissa de Vilanera (+1 Escalfor, +1 Aigua).`);
+          }
+        } else if (taskId === `fuselage`) {
+          if (actorId === `dani`) {
+            state.resources.food += 1;
+            state.resources.water += 1;
+            if (!state.flags.hasFlightLog && state.day >= 1) {
+              state.flags.hasFlightLog = true;
+              addClue(`flightlog_saved`, `Quadern de vol recuperat`, `En Dani busseja fins a la cabina i treu el quadern de vol xop: hi ha un canvi de rumb abans de la tempesta.`);
+            } else if (!state.flags.insulinCaseFound && state.day >= 2) {
+              state.flags.insulinCaseFound = true;
+              addClue(`insulin_case`, `Estoig metàl·lic d’insulina`, `En Dani troba «el paquet» del Ricard sota el seient del pilot: un estoig amb plomes d’insulina.`);
+            } else {
+              state.resources.food += 1;
+              addLog(`Matí`, `En Dani busseja fins al fuselatge (+2 Menjar, +1 Aigua).`);
+            }
+          } else {
+            state.resources.water += 1;
+            addLog(`Matí`, `${name} s’acosta a la cua encallada al fang (+1 Aigua).`);
+          }
+        } else if (taskId === `signal`) {
+          if (state.resources.heat >= 1) {
+            state.resources.heat -= 1;
+            const gain = state.flags.hasRadio ? 22 : 14;
+            state.resources.signal = clamp(state.resources.signal + gain, 0, 100);
+            addLog(`Matí`, `${name} aixeca fum blanc ${state.flags.hasRadio ? `i emet per VHF` : `al pont`} (-1 Escalfor, +${gain}% Senyal).`);
+          } else if (state.flags.hasRadio) {
+            state.resources.signal = clamp(state.resources.signal + 12, 0, 100);
+            addLog(`Matí`, `${name} fa una crida per la ràdio VHF (+12% Senyal).`);
+          } else {
+            addLog(`Matí`, `${name} no té llenya per fer fum de senyal.`);
+          }
+        } else if (taskId === `care_ricard`) {
+          const heal = actorId === `montse` ? 14 : 8;
+          adjustStat(`ricard`, `health`, heal);
+          adjustTrust(`ricard`, 8);
+          addLog(`Matí`, `${name} neteja les ferides del Ricard (+${heal} Salut Ricard, +Confiança).`);
+          if (state.day === 1) {
+            addClue(`ricard_thirst`, `Set constant i alè estrany`, `En cuidar-lo, es nota que el Ricard demana aigua sense parar i fa una olor dolça estranya a l’alè.`);
+          }
+        }
+      });
+
+      state.morningDone = true;
+      state.phase = `afternoon`;
+      state.afternoonStep = `situation`;
+      saveState();
+      render();
+    }
+
+    /* =========================================================================
+       DAILY LOOP: AFTERNOON SITUATION CARDS
+       ========================================================================= */
+    function getSituationCard(day) {
+      if (day === 1) {
+        return {
+          title: `Carta del Dia 1 · «L’estoig perdut i la set»`,
+          prompt: `A mitja tarda el Ricard obre els ulls un instant, xop de suor freda tot i el fred del pantà. Agafa la màniga d’en Dani i xiuxiueja: «El paquet… l’estoig gris al meu seient… sense això no aguanto». Després demana més aigua amb desesperació.`,
+          choices: [
+            {
+              id: `d1_send_dani`,
+              title: `Demanar al Dani que nedi fins a la cabina ara mateix`,
+              sub: `Risc de fred per al Dani, però pot aclarir què hi ha dins «el paquet».`,
+              effect: () => {
+                adjustStat(`dani`, `cold`, 18);
+                adjustTrust(`ricard`, 10);
+                state.flags.insulinCaseFound = true;
+                addClue(`insulin_case`, `Estoig metàl·lic d’insulina`, `En Dani torna tremolant amb un estoig gris: dins hi ha dos vials trencats i una ploma intacta d’insulina ràpida.`);
+                state.situationOutcomeText = `En Dani surt de l’aigua blau de fred, però deixa un estoig metàl·lic vora el foc: «No és contraban, Àlex. És insulina».`;
+                addLog(`Tarda`, state.situationOutcomeText);
+              }
+            },
+            {
+              id: `d1_give_water`,
+              title: `Donar-li una ració extra d’aigua i esperar a demà`,
+              sub: `Costa -1 Aigua potable ara; evita exposar en Dani al fred.`,
+              effect: () => {
+                if (state.resources.water > 0) state.resources.water -= 1;
+                adjustStat(`ricard`, `health`, 6);
+                adjustTrust(`ricard`, 12);
+                adjustTrust(`montse`, -5);
+                addClue(`ricard_thirst`, `Set constant i alè estrany`, `Tot i beure dues vegades seguides, el Ricard continua amb la boca seca i les mans tremoloses.`);
+                state.situationOutcomeText = `Li cedeixes aigua neta. La Montse arrufa el nas pel racionament, però el Ricard deixa de delirar uns minuts.`;
+                addLog(`Tarda`, state.situationOutcomeText);
+              }
+            },
+            {
+              id: `d1_search_jacket`,
+              title: `Registrar la jaqueta de vol del Ricard mentre s’adorm`,
+              sub: `Descobreixes pistes sense arriscar ningú, però si se n’adonen perdràs confiança.`,
+              effect: () => {
+                adjustTrust(`ricard`, -15);
+                adjustTrust(`dani`, -6);
+                addClue(`ricard_medical_card`, `Recepta arrugada a la butxaca`, `A la jaqueta hi ha una recepta mèdica privada d’endocrinologia sense segell de la companyia aèria.`);
+                state.situationOutcomeText = `Trobes una recepta d’endocrinologia amagada al folre. En Dani et veu tancar la cremallera i no diu res, però se’n malfia.`;
+                addLog(`Tarda`, state.situationOutcomeText);
+              }
+            }
+          ]
+        };
+      }
+
+      if (day === 2) {
+        return {
+          title: `Carta del Dia 2 · «La campana i el brunzit llunyà»`,
+          prompt: `La tramuntana fa sonar una vegada la campana del campanar ofegat. Al mateix temps, un brunzit de motor arriba de darrere la carena. En Dani sospita del comandant: «Per què es va desviar si no hi havia tempesta encara?»`,
+          choices: [
+            {
+              id: `d2_big_fire`,
+              title: `Cremar tota la llenya seca al peu del campanar (-2 Escalfor)`,
+              sub: `Alça una columna de fum dens (+20% Senyal), però la nit serà gelada.`,
+              disabled: state.resources.heat < 2,
+              effect: () => {
+                state.resources.heat = Math.max(0, state.resources.heat - 2);
+                state.resources.signal = clamp(state.resources.signal + 20, 0, 100);
+                adjustTrust(`dani`, 8);
+                state.situationOutcomeText = `La fumarada puja per damunt del campanar (+20% Senyal). El motor llunyà fa mitja volta sense baixar a la vall, però la ràdio o algun vigilant ho pot haver vist.`;
+                addLog(`Tarda`, state.situationOutcomeText);
+              }
+            },
+            {
+              id: `d2_radio_defend`,
+              title: `Provar la ràdio / estalviar llenya i calmar en Dani`,
+              sub: `Protegeix l’escalfor del grup i guanyes temps per esbrinar la veritat.`,
+              effect: () => {
+                if (state.flags.hasRadio) {
+                  state.resources.signal = clamp(state.resources.signal + 15, 0, 100);
+                  state.situationOutcomeText = `Aconsegueixes un esbufec d’estàtica i una resposta entretallada per la VHF (+15% Senyal). En Dani es calma una mica.`;
+                } else {
+                  state.resources.heat += 1;
+                  state.situationOutcomeText = `Guardeu la llenya. La Montse recorda que quan sona la campana vol dir canvi de temps o avís d’aigua.`;
+                }
+                adjustTrust(`montse`, 8);
+                adjustTrust(`ricard`, 6);
+                addLog(`Tarda`, state.situationOutcomeText);
+              }
+            },
+            {
+              id: `d2_confront_logs`,
+              title: `Revisar obertament els papers de vol amb en Dani`,
+              sub: `Aclareix el desviament davant el grup, però divideix lleialtats.`,
+              effect: () => {
+                adjustTrust(`dani`, 10);
+                adjustTrust(`ricard`, -14);
+                state.flags.flightLogExamined = true;
+                addClue(`flightlog_saved`, `Desviament abans de la tempesta`, `Les coordenades demostren que el Ricard va girar cap a Vallfosca 11 minuts abans del front de pluja.`);
+                state.situationOutcomeText = `Poseu les cartes sobre la taula: el desviament va ser abans de la tempesta. La Montse mira el Ricard en silenci.`;
+                addLog(`Tarda`, state.situationOutcomeText);
+              }
+            }
+          ]
+        };
+      }
+
+      return {
+        title: `Carta del Dia 3 · «L’aigua puja i el comandant torna en si»`,
+        prompt: `Durant la nit el pantà ha pujat gairebé mig metre. La planta baixa d’una casa ja té fang fins al llindar. El Ricard, pàl·lid i tremolós, obre els ulls amb lucidesa per primer cop, però respira feixuc.`,
+        choices: [
+          {
+            id: `d3_med_ricard`,
+            title: `Donar-li la darrera Medicina / herbes al Ricard`,
+            sub: `Requereix 1 Medicina. L’estabilitza i permet que confessi tota la veritat.`,
+            disabled: state.resources.meds < 1,
+            effect: () => {
+              state.resources.meds -= 1;
+              adjustStat(`ricard`, `health`, 22);
+              adjustTrust(`ricard`, 18);
+              state.survivors.ricard.conscious = true;
+              state.flags.ricardLucidDay3 = true;
+              state.survivors.ricard.statusNote = `Lúcid · Estabilitzat`;
+              addClue(`ricard_confession`, `Confessió del comandant`, `El Ricard admet que va amagar la seva diabetis a la revisió mèdica per no perdre la llicència. Va patir una hipoglucèmia en ple vol.`);
+              state.situationOutcomeText = `Després de rebre atenció, el Ricard recupera el fil: «Vaig amagar la diabetis a la revisió… em vaig desorientar abans de la tempesta».`;
+              addLog(`Tarda`, state.situationOutcomeText);
+            }
+          },
+          {
+            id: `d3_save_meds`,
+            title: `Guardar la Medicina per a qui hagi de sortir de la vall`,
+            sub: `Prioritza la força física d’en Dani i la Montse per a la crescuda.`,
+            effect: () => {
+              adjustStat(`ricard`, `health`, -14);
+              adjustTrust(`ricard`, -12);
+              adjustTrust(`dani`, 6);
+              state.survivors.ricard.conscious = true;
+              state.survivors.ricard.statusNote = `Crític · Debilitat`;
+              state.situationOutcomeText = `El Ricard s’incorpora amb dificultat, però a penes pot articular paraula. Tothom nota que no li queda gaire marge.`;
+              addLog(`Tarda`, state.situationOutcomeText);
+            }
+          },
+          {
+            id: `d3_interrogate`,
+            title: `Pressionar-lo davant del foc perquè expliqui el desviament`,
+            sub: `Exigeixes respostes ara que té lucidesa, tot i el seu estat.`,
+            effect: () => {
+              adjustTrust(`ricard`, -18);
+              adjustStat(`ricard`, `health`, -6);
+              state.survivors.ricard.conscious = true;
+              state.flags.ricardLucidDay3 = true;
+              state.survivors.ricard.statusNote = `Acorralat · Esgotat`;
+              addClue(`ricard_confession`, `Confessió forçada`, `Acorralat, el Ricard reconeix el mareig hipoglucèmic i la por de perdre la feina als 58 anys.`);
+              state.situationOutcomeText = `Sota la pressió del grup, el Ricard abaixa el cap i ho admet entre tremolors. El silenci al voltant del foc és espès.`;
+              addLog(`Tarda`, state.situationOutcomeText);
+            }
+          }
+        ]
+      };
+    }
+
+    function chooseSituation(choiceId) {
+      if (state.situationChosen) return;
+      const card = getSituationCard(state.day);
+      const ch = card.choices.find(c => c.id === choiceId);
+      if (!ch || ch.disabled) return;
+      state.situationChosen = choiceId;
+      ch.effect();
+
+      // Trigger mid-game notebook reading event on Day 2 or Day 3 if player has prior entries!
+      if (state.day >= 2 && !state.flags.notebookReadEventDone && state.notebookEntries.length > 0) {
+        triggerNotebookReadEvent();
+        state.afternoonStep = `notebook_read`;
+      } else {
+        state.afternoonStep = `ration`;
+      }
+      saveState();
+      render();
+    }
+
+    function triggerNotebookReadEvent() {
+      state.flags.notebookReadEventDone = true;
+      const lastEntry = state.notebookEntries[state.notebookEntries.length - 1];
+      if (!lastEntry) return;
+
+      if (lastEntry.version === `falsa`) {
+        adjustTrust(`dani`, -14);
+        adjustTrust(`montse`, -12);
+        state.flags.notebookReadReaction = `Mentre vas a buscar aigua, en Dani fulleja el teu quadern obert vora la motxilla. Quan tornes, te’l tanca secament: «Àlex, això que vas escriure la Nit ${lastEntry.day} no va passar així. Qui collons vols cobrir?»`;
+        addLog(`Quadern descobert`, `En Dani ha llegit la teva versió falsa de la Nit ${lastEntry.day}. La confiança cau en picat.`);
+      } else if (lastEntry.version === `suavitzada`) {
+        adjustTrust(`montse`, -4);
+        adjustTrust(`ricard`, 6);
+        state.flags.notebookReadReaction = `La Montse recull el quadern de terra per evitar que s’humitegi i llegeix de reüll l’entrada de la Nit ${lastEntry.day}. «Escrius amb massa miraments, Àlex. Quan baixem d’aquí, algú et demanarà comptes de debò».`;
+        addLog(`Quadern descobert`, `La Montse ha vist la teva versió suavitzada de la Nit ${lastEntry.day}.`);
+      } else {
+        adjustTrust(`dani`, 8);
+        adjustTrust(`montse`, 10);
+        state.flags.notebookReadReaction = `En Dani llegeix per sobre de la teva espatlla el que vas anotar la Nit ${lastEntry.day} i assenteix en silenci: «Almenys algú apunta les coses com són».`;
+        addLog(`Quadern descobert`, `En Dani i la Montse valoren la teva honestedat al quadern (+Confiança).`);
+      }
+    }
+
+    function continueFromNotebookRead() {
+      state.afternoonStep = `ration`;
+      saveState();
+      render();
+    }
+
+    /* =========================================================================
+       DAILY LOOP: RATIONING & CAMPFIRE CONVERSATION
+       ========================================================================= */
+    function toggleRation(survivorId, resourceKey) {
+      if (state.rationsApplied) return;
+      state.rations[survivorId][resourceKey] = !state.rations[survivorId][resourceKey];
+      saveState();
+      render();
+    }
+
+    function setFireHeat(val) {
+      if (state.rationsApplied) return;
+      state.rations.fireHeat = clamp(parseInt(val, 10) || 0, 0, Math.min(2, state.resources.heat));
+      saveState();
+      render();
+    }
+
+    function getRationTotals() {
+      const ids = [`alex`, `ricard`, `dani`, `montse`];
+      let water = 0, food = 0, meds = 0;
+      ids.forEach(id => {
+        if (state.rations[id].water) water++;
+        if (state.rations[id].food) food++;
+        if (state.rations[id].meds) meds++;
+      });
+      return { water, food, meds, heat: state.rations.fireHeat };
+    }
+
+    function applyRations() {
+      if (state.rationsApplied) return;
+      const totals = getRationTotals();
+      if (totals.water > state.resources.water || totals.food > state.resources.food || totals.meds > state.resources.meds || totals.heat > state.resources.heat) {
+        return;
+      }
+
+      state.resources.water -= totals.water;
+      state.resources.food -= totals.food;
+      state.resources.meds -= totals.meds;
+      state.resources.heat -= totals.heat;
+
+      const ids = [`alex`, `ricard`, `dani`, `montse`];
+      ids.forEach(id => {
+        const r = state.rations[id];
+        if (!r.water) {
+          adjustStat(id, `health`, -10);
+          adjustTrust(id, -8);
+        } else {
+          adjustStat(id, `health`, 2);
+        }
+        if (!r.food) {
+          adjustStat(id, `hunger`, 24);
+          adjustStat(id, `health`, -6);
+          adjustTrust(id, -6);
+        } else {
+          adjustStat(id, `hunger`, -16);
+        }
+        if (r.meds) {
+          adjustStat(id, `health`, 18);
+          adjustTrust(id, 10);
+        }
+        if (totals.heat === 0) {
+          adjustStat(id, `cold`, 22);
+          adjustStat(id, `health`, -6);
+        } else if (totals.heat === 1) {
+          adjustStat(id, `cold`, 4);
+        } else {
+          adjustStat(id, `cold`, -14);
+        }
+      });
+
+      state.rationsApplied = true;
+      state.afternoonStep = `talk`;
+      addLog(`Racionament`, `Reparteixes ${totals.water} aigua, ${totals.food} menjar, ${totals.meds} medicina i ${totals.heat} llenya per a la nit.`);
+      saveState();
+      render();
+    }
+
+    function talkToCharacter(charId) {
+      if (state.talkedTo) return;
+      state.talkedTo = charId;
+
+      if (charId === `dani`) {
+        adjustTrust(`dani`, 10);
+        if (state.day === 1) {
+          state.talkDialogue = {
+            speaker: `Dani Ferrer`,
+            cls: `is-dani`,
+            quote: `«Mira que he fet repartiments fotuts al Pirineu, Àlex, però aparcar una avioneta dins un poble del 62 és nou. Escolta… quan vam començar a caure, el comandant no cridava pas per la ràdio. Estava com absent, amb les mans clavades al volant.»`,
+            note: `+10 Confiança Dani · Pista sobre el comportament en vol.`
+          };
+          addClue(`dani_cockpit_day1`, `Silenci a cabina`, `Segons en Dani, el comandant va quedar absent i rígid abans que comencés la tempesta.`);
+        } else if (state.day === 2) {
+          state.talkDialogue = {
+            speaker: `Dani Ferrer`,
+            cls: `is-dani`,
+            quote: `«Si sortim d’aquí i ens fan declarar, jo diré el que vaig veure. Tu què apuntes cada nit en aquest quadern? Espero que no hi posis que tot era culpa dels núvols.»`,
+            note: `+10 Confiança Dani · Et posa a prova sobre el quadern.`
+          };
+        } else {
+          state.talkDialogue = {
+            speaker: `Dani Ferrer`,
+            cls: `is-dani`,
+            quote: `«L’aigua puja més ràpid del que diu la Montse. Demà haurem de pujar cap a l’ermita o caminar vall avall. El vell —el Ricard— no arribarà lluny si no el carreguem.»`,
+            note: `+10 Confiança Dani.`
+          };
+        }
+      } else if (charId === `montse`) {
+        adjustTrust(`montse`, 10);
+        if (state.day === 1) {
+          state.talkDialogue = {
+            speaker: `Montse Pujol`,
+            cls: `is-montse`,
+            quote: `«Aquesta olor d’acetona quan respira el comandant… i aquesta set. El meu germà era diabètic, saps? Quan li baixava el sucre, parlava sol i girava els ulls així mateix. Aquest home amaga alguna cosa mèdica.»`,
+            note: `+10 Confiança Montse · Clau per entendre els símptomes del Ricard!`
+          };
+          addClue(`montse_diagnosis`, `Sospita de diabetis (Montse)`, `La Montse reconeix l’olor d’acetona, el tremolor i la set del Ricard: símptomes d’una crisi diabètica.`);
+        } else if (state.day === 2) {
+          state.talkDialogue = {
+            speaker: `Montse Pujol`,
+            cls: `is-montse`,
+            quote: `«El 1962 vam baixar els mobles amb carro fins al pont abans que tanquessin comportes. Quan bufa tramuntana i la campana toca un cop, no és cap fantasma: és que la pressa dalt de la vall ja s’omple.»`,
+            note: `+10 Confiança Montse · Avís sobre la crescuda.`
+          };
+        } else {
+          state.talkDialogue = {
+            speaker: `Montse Pujol`,
+            cls: `is-montse`,
+            quote: `«Ets llibreter, oi? Doncs escriu bé el que fas servir amb el llapis. Un home que amaga una malaltia per volar posa vuit vides en risc; però tampoc el podem deixar morir aquí al fang.»`,
+            note: `+10 Confiança Montse.`
+          };
+        }
+      } else if (charId === `ricard`) {
+        adjustTrust(`ricard`, 12);
+        if (state.day === 1) {
+          state.talkDialogue = {
+            speaker: `Ricard Bosch`,
+            cls: `is-ricard`,
+            quote: `«Àlex… ets tu? No diguis res al copilot… ni als altres… L’estoig… només necessitava arribar a La Seu abans que… No era contraban, ho juro…»`,
+            note: `+12 Confiança Ricard · Delira sobre la seva por professional.`
+          };
+        } else if (state.day === 2) {
+          state.talkDialogue = {
+            speaker: `Ricard Bosch`,
+            cls: `is-ricard`,
+            quote: `«Si la comissió troba el meu historial mèdic, diran que vaig falsificar l’apte… Tinc cinquanta-vuit anys. Sense volar no sé fer res més.»`,
+            note: `+12 Confiança Ricard · Pista decisiva sobre el motiu del secret.`
+          };
+          addClue(`ricard_fear`, `Por de perdre la llicència`, `El Ricard tem que la comissió descobreixi que volava ocultant una patologia mèdica als 58 anys.`);
+        } else {
+          const highTrust = state.survivors.ricard.trust >= 58;
+          state.flags.ricardLucidDay3 = true;
+          if (highTrust) {
+            state.talkDialogue = {
+              speaker: `Ricard Bosch`,
+              cls: `is-ricard`,
+              quote: `«Gràcies per no abandonar-me al morro ni jutjar-me abans d’hora. Sí: soc diabètic. Em vaig punxar poc abans d’enlairar-nos, no vaig menjar prou i a mig vol vaig perdre el nord. Si declarem, digues la veritat… però digues també que vaig intentar baixar l’avió sencer.»`,
+              note: `+12 Confiança Ricard · Confessió completa per confiança!`
+            };
+            addClue(`ricard_confession`, `Confessió completa del Ricard`, `Confia prou en tu per admetre la hipoglucèmia en vol i assumir-ne la responsabilitat.`);
+          } else {
+            state.talkDialogue = {
+              speaker: `Ricard Bosch`,
+              cls: `is-ricard`,
+              quote: `«No confio en el que apuntes en aquest quadern, Àlex. Va ser la tempesta i punt. Tots vosaltres em voleu carregar el mort.»`,
+              note: `Confiança baixa: el Ricard es tanca en banda.`
+            };
+          }
+        }
+      }
+
+      addLog(`Foc`, `Converses a soles amb ${SURVIVOR_META[charId].name}.`);
+      saveState();
+      render();
+    }
+
+    function goToNightPhase() {
+      state.phase = `night`;
+      state.selectedNotebookVersion = null;
+      saveState();
+      render();
+    }
+
+    /* =========================================================================
+       DAILY LOOP: NIGHT NOTEBOOK WRITING
+       ========================================================================= */
+    function getNotebookOptions(day) {
+      if (day === 1) {
+        return [
+          {
+            version: `certa`,
+            label: `Versió certa`,
+            title: `«El comandant va entrar en deliri tot reclamant un paquet mèdic i mostrant tremolors»`,
+            text: `Dia 1 a Vilanera. Vam sortir de l’avió sota l’aigua. El comandant Ricard presenta tremolors, set extrema i demana insistentment «el paquet» del seu seient. ${state.clues.length > 0 ? `Ja tenim indicis que amaga una condició mèdica.` : `No sabem encara què hi duu.`}`,
+            realitySummary: `Reflecteix fidelment l’estat sospitós del Ricard des del Dia 1.`
+          },
+          {
+            version: `suavitzada`,
+            label: `Versió suavitzada`,
+            title: `«Xoc tèrmic del comandant després de l’amaratge d’emergència»`,
+            text: `Dia 1. L’impacte va deixar el comandant desorientat pel fred i els cops. Tots vam col·laborar com vam poder per refugiar-nos a les cases de pedra de Vilanera.`,
+            realitySummary: `Omet els tremolors, la set i les demandes sobre «el paquet».`
+          },
+          {
+            version: `falsa`,
+            label: `Versió falsa`,
+            title: `«El comandant va dirigir l’evacuació amb enteresa malgrat la tempesta»`,
+            text: `Dia 1. La tempesta va abatre l’aparell sense previ avís. En Ricard va mantenir la calma fins al final i ara descansa recuperant-se de les ferides.`,
+            realitySummary: `Contradiu directament els fets observats per en Dani i la Montse.`
+          }
+        ];
+      }
+      if (day === 2) {
+        return [
+          {
+            version: `certa`,
+            label: `Versió certa`,
+            title: `«Sospites fonamentades sobre el desviament abans de la tempesta i crisi diabètica»`,
+            text: `Dia 2. El grup es tensa pel racionament. ${state.flags.insulinCaseFound ? `Hem confirmat que el paquet era insulina.` : `La Montse sospita d’una baixada de sucre.`} Hi ha indicis que el canvi de rumb va precedir el temporal.`,
+            realitySummary: `Documenta les pistes reals i la tensió creixent al foc.`
+          },
+          {
+            version: `suavitzada`,
+            label: `Versió suavitzada`,
+            title: `«Divergències menors al grup mentre esperem un senyal de rescat»`,
+            text: `Dia 2. Vam sentir un motor llunyà i la campana del poble. El cansament fa créixer dubtes sobre la ruta, però mantenim la cohesió al voltant del foc.`,
+            realitySummary: `Dilueix les sospites sobre el comandant i les discussions reals.`
+          },
+          {
+            version: `falsa`,
+            label: `Versió falsa`,
+            title: `«En Dani provoca conflictes al campament i desconfia sense proves»`,
+            text: `Dia 2. En Dani ha creat alarma qüestionant la perícia del pilot sense cap base. Hem hagut de frenar les seves especulacions per mantenir l’ordre.`,
+            realitySummary: `Desvia la culpa cap a en Dani; risc alt si algú llegeix el quadern.`
+          }
+        ];
+      }
+      return [
+        {
+          version: `certa`,
+          label: `Versió certa`,
+          title: `«L’aigua puja a Vilanera · El comandant amagava una diabetis incompatible amb el vol»`,
+          text: `Dia 3. El pantà ha començat a pujar de nit. ${state.flags.ricardLucidDay3 ? `En recuperar la lucidesa, el Ricard ha reconegut la hipoglucèmia.` : `Les proves apunten a una negligència mèdica oculta del Ricard.`} Demà caldrà pujar a l’ermita o sortir de la vall.`,
+          realitySummary: `Deixa constància exacta de la responsabilitat i la urgència de la crescuda.`
+        },
+        {
+          version: `suavitzada`,
+          label: `Versió suavitzada`,
+          title: `«Indisposició sobtada del comandant en plena tempesta i crescuda del pantà»`,
+          text: `Dia 3. L’aigua torna a pujar. El Ricard va patir un defalliment imprevist en vol que el va obligar a desviar-se cap al pantà. Tots hem fet el possible per sostenir-lo.`,
+          realitySummary: `Presenta una malaltia ocultada durant anys com un fet sobtat i fortuït.`
+        },
+        {
+          version: `falsa`,
+          label: `Versió falsa`,
+          title: `«Avaria elèctrica imprevista; cap responsabilitat personal en l’accident»`,
+          text: `Dia 3. Concloem que una fallada sobtada dels instruments va impedir seguir la ruta de La Seu. El comandant no va cometre cap imprudència.`,
+          realitySummary: `Encobreix totalment el Ricard davant la futura comissió.`
+        }
+      ];
+    }
+
+    function selectNotebookVersion(ver) {
+      state.selectedNotebookVersion = ver;
+      render();
+    }
+
+    function commitNightEntry() {
+      if (!state.selectedNotebookVersion) return;
+      const opts = getNotebookOptions(state.day);
+      const chosen = opts.find(o => o.version === state.selectedNotebookVersion);
+      if (!chosen) return;
+
+      state.notebookEntries.push({
+        day: state.day,
+        version: chosen.version,
+        label: chosen.label,
+        title: chosen.title,
+        text: chosen.text,
+        realitySummary: chosen.realitySummary
+      });
+      addLog(`Nit ${state.day}`, `Escrius al quadern (${chosen.label}): ${chosen.title}`);
+
+      if (state.day < 3) {
+        // Advance to next day: water rises slightly on Day 3
+        state.day += 1;
+        state.phase = `morning`;
+        state.afternoonStep = `situation`;
+        state.morningDone = false;
+        state.situationChosen = null;
+        state.situationOutcomeText = ``;
+        state.rationsApplied = false;
+        state.talkedTo = null;
+        state.talkDialogue = null;
+        state.selectedNotebookVersion = null;
+        state.rations = {
+          alex: { water: state.resources.water >= 4, food: state.resources.food >= 4, meds: false },
+          ricard: { water: state.resources.water >= 1, food: false, meds: false },
+          dani: { water: state.resources.water >= 2, food: state.resources.food >= 2, meds: false },
+          montse: { water: state.resources.water >= 3, food: state.resources.food >= 3, meds: false },
+          fireHeat: state.resources.heat >= 1 ? 1 : 0
+        };
+
+        if (state.day === 2) {
+          state.resources.reservoirPct = 13;
+          addLog(`Dia 2`, `Alba grisa a Vilanera. La línia d’aigua ha guanyat un pam pel temporal.`);
+        } else if (state.day === 3) {
+          state.resources.reservoirPct = 16;
+          state.survivors.ricard.conscious = true;
+          if (state.soundOn) playDripOrBell(true);
+          addLog(`Dia 3`, `L’aigua ha pujat gairebé mig metre aquesta nit. La campana del campanar ha sonat dos cops.`);
+        }
+      } else {
+        state.screen = `epilogue`;
+        if (state.soundOn) playDripOrBell(true);
+      }
+
+      saveState();
+      render();
+    }
+
+    /* =========================================================================
+       EXPORT PLAYTEST LOG
+       ========================================================================= */
+    function exportPlaytestSummary() {
+      const lines = [
+        `AIGÜES BAIXES · PROTOTIP FASE 1 — RESUM DE PARTIDA`,
+        `==================================================`,
+        `Pròleg completat: ${state.prologue.completed.join(`, `) || `cap acció`}`,
+        `Recursos finals: Escalfor=${state.resources.heat}, Aigua=${state.resources.water}, Menjar=${state.resources.food}, Medicina=${state.resources.meds}, Senyal=${state.resources.signal}%`,
+        ``,
+        `SUPERVIVENTS:`,
+        ` - Àlex Serra: Salut ${state.survivors.alex.health}%, Fred ${state.survivors.alex.cold}%, Gana ${state.survivors.alex.hunger}%`,
+        ` - Ricard Bosch: Salut ${state.survivors.ricard.health}%, Fred ${state.survivors.ricard.cold}%, Confiança ${state.survivors.ricard.trust}%`,
+        ` - Dani Ferrer: Salut ${state.survivors.dani.health}%, Fred ${state.survivors.dani.cold}%, Confiança ${state.survivors.dani.trust}%`,
+        ` - Montse Pujol: Salut ${state.survivors.montse.health}%, Fred ${state.survivors.montse.cold}%, Confiança ${state.survivors.montse.trust}%`,
+        ``,
+        `PISTES DESCOBERTES (${state.clues.length}):`,
+        ...state.clues.map(c => ` - [Dia ${c.day}] ${c.title}: ${c.text}`),
+        ``,
+        `ENTRADES AL QUADERN:`,
+        ...state.notebookEntries.map(e => ` - Nit ${e.day} (${e.label}): ${e.title}\n   ${e.text}`)
+      ];
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: lines.join(`\n`),
+          contentType: `text/plain`,
+          encoding: `UTF-8`,
+          filename: `aigues-baixes-fase1-quadern.txt`
+        });
+      }
+    }
+
+    /* =========================================================================
+       CUTOUT CARDBOARD DIORAMA & PORTRAITS (INLINE SVG ART)
+       ========================================================================= */
+    function renderPortraitSvg(id) {
+      const s = state.survivors[id];
+      const distressed = s.health < 55 || s.cold > 55;
+      if (id === `alex`) {
+        return `
+          <svg viewBox="0 0 60 68" aria-hidden="true">
+            <rect width="60" height="68" fill="var(--cardboard-light)"/>
+            <path d="M10 68 C12 50, 48 50, 50 68 Z" fill="var(--secondary)"/>
+            <ellipse cx="30" cy="30" rx="13" ry="15" fill="var(--background)" stroke="var(--outline)" stroke-width="1.5"/>
+            <path d="M17 26 C18 13, 42 13, 43 26 C38 20, 22 20, 17 26 Z" fill="var(--outline)"/>
+            <circle cx="25" cy="30" r="1.7" fill="var(--outline)"/>
+            <circle cx="35" cy="30" r="1.7" fill="var(--outline)"/>
+            <path d="M25 38 Q30 ${distressed ? `36` : `40`} 35 38" fill="none" stroke="var(--outline)" stroke-width="1.5"/>
+          </svg>`;
+      }
+      if (id === `ricard`) {
+        return `
+          <svg viewBox="0 0 60 68" aria-hidden="true">
+            <rect width="60" height="68" fill="var(--cardboard-light)"/>
+            <path d="M8 68 C12 49, 48 49, 52 68 Z" fill="var(--water-deep)"/>
+            <rect x="20" y="53" width="20" height="4" fill="var(--ochre)"/>
+            <ellipse cx="30" cy="30" rx="13" ry="15" fill="var(--background)" stroke="var(--outline)" stroke-width="1.5"/>
+            <path d="M17 25 C19 14, 41 14, 43 25 Z" fill="var(--on-surface-variant)"/>
+            <line x1="23" y1="29" x2="27" y2="30" stroke="var(--outline)" stroke-width="1.6"/>
+            <line x1="33" y1="30" x2="37" y2="29" stroke="var(--outline)" stroke-width="1.6"/>
+            <path d="M24 39 Q30 36 36 39" fill="none" stroke="var(--tertiary)" stroke-width="1.5"/>
+            <line x1="37" y1="22" x2="40" y2="27" stroke="var(--tertiary)" stroke-width="1.5"/>
+          </svg>`;
+      }
+      if (id === `dani`) {
+        return `
+          <svg viewBox="0 0 60 68" aria-hidden="true">
+            <rect width="60" height="68" fill="var(--cardboard-light)"/>
+            <path d="M10 68 C14 50, 46 50, 50 68 Z" fill="var(--ochre)"/>
+            <ellipse cx="30" cy="31" rx="12.5" ry="14.5" fill="var(--background)" stroke="var(--outline)" stroke-width="1.5"/>
+            <path d="M16 25 C17 14, 43 14, 44 25 L41 19 L19 19 Z" fill="var(--tertiary)"/>
+            <circle cx="25" cy="30" r="1.7" fill="var(--outline)"/>
+            <circle cx="35" cy="30" r="1.7" fill="var(--outline)"/>
+            <path d="M25 38 Q30 ${distressed ? `37` : `41`} 35 37" fill="none" stroke="var(--outline)" stroke-width="1.5"/>
+          </svg>`;
+      }
+      return `
+        <svg viewBox="0 0 60 68" aria-hidden="true">
+          <rect width="60" height="68" fill="var(--cardboard-light)"/>
+          <path d="M10 68 C13 48, 47 48, 50 68 Z" fill="var(--on-surface-variant)"/>
+          <circle cx="30" cy="14" r="6" fill="var(--surface-container-high)" stroke="var(--outline)" stroke-width="1.3"/>
+          <ellipse cx="30" cy="31" rx="12.5" ry="14.5" fill="var(--background)" stroke="var(--outline)" stroke-width="1.5"/>
+          <path d="M17 26 C18 16, 42 16, 43 26 C37 21, 23 21, 17 26 Z" fill="var(--surface-container-high)"/>
+          <circle cx="25" cy="30" r="1.6" fill="var(--outline)"/>
+          <circle cx="35" cy="30" r="1.6" fill="var(--outline)"/>
+          <path d="M26 39 Q30 40 34 39" fill="none" stroke="var(--outline)" stroke-width="1.4"/>
+        </svg>`;
+    }
+
+    function renderDioramaSvg() {
+      if (state.screen === `prologue`) {
+        const pct = 1 - (state.prologue.timeLeft / 90);
+        const waterY = (175 - pct * 105).toFixed(1);
+        const waterH = (220 - waterY).toFixed(1);
+        const done = state.prologue.completed;
+        return `
+          <svg viewBox="0 0 640 230" aria-hidden="true">
+            <!-- Outer cardboard backdrop -->
+            <rect width="640" height="230" fill="var(--surface-container)"/>
+            <!-- Reservoir outside cabin -->
+            <path d="M0 150 Q160 142 320 152 T640 148 L640 230 L0 230 Z" fill="var(--water)" opacity="0.28"/>
+            <!-- Tilted cardboard plane fuselage cross-section -->
+            <g transform="rotate(-7 320 115)">
+              <rect x="48" y="42" width="544" height="136" rx="22" fill="var(--cardboard-light)" stroke="var(--outline)" stroke-width="2.5"/>
+              <path d="M48 80 L18 112 L48 148 Z" fill="var(--cardboard)" stroke="var(--outline)" stroke-width="2"/>
+              <!-- Overhead bin -->
+              <rect x="190" y="48" width="230" height="24" fill="var(--cardboard)" stroke="var(--outline)" stroke-width="1.5"/>
+              <!-- Cockpit -->
+              <rect x="64" y="64" width="102" height="94" fill="var(--surface-container-low)" stroke="var(--outline)" stroke-width="1.5"/>
+              <text x="74" y="82" font-family="Geist Mono, monospace" font-size="10" fill="var(--on-surface-variant)">CABINA</text>
+              <!-- Ricard silhouette -->
+              <g opacity="${done.includes(`help_ricard`) ? `0.25` : `1`}">
+                <circle cx="106" cy="116" r="10" fill="var(--tertiary)" stroke="var(--outline)" stroke-width="1.5"/>
+                <rect x="94" y="128" width="24" height="26" fill="var(--water-deep)" stroke="var(--outline)" stroke-width="1.5"/>
+                <text x="78" y="166" font-family="Geist Mono, monospace" font-size="9" fill="var(--tertiary)">RICARD</text>
+              </g>
+              <!-- Medkit on wall -->
+              <g opacity="${done.includes(`grab_medkit`) ? `0.2` : `1`}">
+                <rect x="202" y="84" width="32" height="24" fill="var(--background)" stroke="var(--tertiary)" stroke-width="2"/>
+                <line x1="218" y1="89" x2="218" y2="103" stroke="var(--tertiary)" stroke-width="2.5"/>
+                <line x1="211" y1="96" x2="225" y2="96" stroke="var(--tertiary)" stroke-width="2.5"/>
+              </g>
+              <!-- Montse silhouette -->
+              <g opacity="${done.includes(`help_montse`) ? `0.25` : `1`}">
+                <circle cx="315" cy="112" r="10" fill="var(--on-surface-variant)" stroke="var(--outline)" stroke-width="1.5"/>
+                <rect x="303" y="124" width="24" height="28" fill="var(--secondary)" stroke="var(--outline)" stroke-width="1.5"/>
+                <text x="295" y="166" font-family="Geist Mono, monospace" font-size="9" fill="var(--on-surface)">MONTSE</text>
+              </g>
+              <!-- Dani at rear door -->
+              <g opacity="${done.includes(`help_dani`) ? `0.25` : `1`}">
+                <circle cx="465" cy="110" r="10" fill="var(--ochre)" stroke="var(--outline)" stroke-width="1.5"/>
+                <rect x="453" y="122" width="24" height="30" fill="var(--ochre)" stroke="var(--outline)" stroke-width="1.5"/>
+                <text x="452" y="166" font-family="Geist Mono, monospace" font-size="9" fill="var(--on-surface)">DANI</text>
+              </g>
+              <!-- Rear exit door -->
+              <rect x="524" y="64" width="44" height="94" fill="var(--water-wash)" stroke="var(--outline)" stroke-dasharray="4 3" stroke-width="1.5"/>
+              <text x="530" y="114" font-family="Geist Mono, monospace" font-size="9" fill="var(--water-deep)">SORTIDA</text>
+            </g>
+            <!-- Rising water inside cabin -->
+            <rect id="diorama-cabin-water" x="0" y="${waterY}" width="640" height="${waterH}" fill="var(--water)" opacity="0.58"/>
+            <line x1="0" y1="${waterY}" x2="640" y2="${waterY}" stroke="var(--water-deep)" stroke-width="2" stroke-dasharray="8 4"/>
+          </svg>`;
+      }
+
+      // Vilanera Diorama (Cover, Days 1-3, Epilogue)
+      const isNight = state.phase === `night`;
+      const isAfternoon = state.phase === `afternoon`;
+      const skyFill = isNight ? `var(--night-sky)` : (isAfternoon ? `var(--ochre-wash)` : `var(--surface-container-low)`);
+      const ridgeFill = isNight ? `var(--night-wash)` : `var(--cardboard-dark)`;
+      const mountainFill = isNight ? `var(--on-surface-variant)` : `var(--cardboard)`;
+      const waterLevelOffset = (state.resources.reservoirPct - 12) * 5;
+      const waterTop = 166 - waterLevelOffset;
+
+      return `
+        <svg viewBox="0 0 640 230" aria-hidden="true">
+          <!-- Sky plane -->
+          <rect width="640" height="230" fill="${skyFill}"/>
+          <!-- Distant Pre-Pyrenean cardboard ridges (layered cutout planes) -->
+          <path d="M0 118 L95 72 L195 104 L310 56 L445 96 L560 66 L640 94 L640 230 L0 230 Z" fill="${ridgeFill}" stroke="var(--outline)" stroke-width="1.5"/>
+          <path d="M0 142 L130 112 L265 134 L405 108 L545 128 L640 114 L640 230 L0 230 Z" fill="${mountainFill}" stroke="var(--outline)" stroke-width="1.5"/>
+
+          <!-- Mud bank & cracked drought shore -->
+          <path d="M0 156 Q220 148 390 164 L640 158 L640 230 L0 230 Z" fill="var(--cardboard-light)" stroke="var(--outline)" stroke-width="1.5"/>
+
+          <!-- Airplane tail sticking out of shallow reservoir water on the right -->
+          <g transform="translate(495, 130) rotate(16)">
+            <path d="M0 32 L54 12 L78 24 L26 42 Z" fill="var(--surface-container-high)" stroke="var(--outline)" stroke-width="1.6"/>
+            <path d="M44 16 L60 -12 L74 -10 L62 18 Z" fill="var(--tertiary)" stroke="var(--outline)" stroke-width="1.6"/>
+          </g>
+
+          <!-- Submerged Vilanera stone church belltower (1962) -->
+          <g transform="translate(362, 68)">
+            <rect x="0" y="24" width="36" height="84" fill="var(--surface-container)" stroke="var(--outline)" stroke-width="1.8"/>
+            <path d="M-4 24 L18 0 L40 24 Z" fill="var(--ochre)" stroke="var(--outline)" stroke-width="1.8"/>
+            <!-- Bell opening & bell -->
+            <rect x="11" y="34" width="14" height="20" rx="6" fill="var(--on-surface)"/>
+            <circle cx="18" cy="44" r="3.5" fill="var(--cardboard)"/>
+            <!-- Silt line on stone wall -->
+            <line x1="0" y1="68" x2="36" y2="68" stroke="var(--cardboard-dark)" stroke-width="2" stroke-dasharray="4 2"/>
+          </g>
+
+          <!-- Stone bridge arches emerging -->
+          <path d="M240 168 L240 140 L345 140 L345 168 L322 168 A16 16 0 0 0 290 168 L272 168 A12 12 0 0 0 248 168 Z" fill="var(--surface-container-high)" stroke="var(--outline)" stroke-width="1.6"/>
+
+          <!-- Ruined stone shelter house on the left -->
+          <g transform="translate(52, 86)">
+            <polygon points="0,34 48,4 96,34" fill="var(--cardboard-dark)" stroke="var(--outline)" stroke-width="1.8"/>
+            <rect x="6" y="34" width="84" height="54" fill="var(--background)" stroke="var(--outline)" stroke-width="1.8"/>
+            <rect x="20" y="54" width="18" height="34" fill="var(--on-surface)"/>
+            <rect x="54" y="48" width="18" height="16" fill="var(--surface-container-high)" stroke="var(--outline)" stroke-width="1.3"/>
+            <!-- Silt mark -->
+            <line x1="6" y1="74" x2="90" y2="74" stroke="var(--ochre)" stroke-width="2"/>
+          </g>
+
+          <!-- Campfire & cutout survivor figures -->
+          <g transform="translate(178, 134)">
+            ${isAfternoon || isNight ? `
+              <circle cx="24" cy="24" r="24" fill="var(--fire-glow)" opacity="0.45"/>
+              <path d="M16 32 Q24 8 32 32 Z" fill="var(--fire-amber)" stroke="var(--outline)" stroke-width="1.2"/>
+              <path d="M20 32 Q24 18 28 32 Z" fill="var(--ochre-wash)"/>
+            ` : `
+              <line x1="14" y1="32" x2="34" y2="28" stroke="var(--outline)" stroke-width="2.5"/>
+              <line x1="16" y1="27" x2="32" y2="33" stroke="var(--outline)" stroke-width="2.5"/>
+            `}
+            <!-- Cutout paper figures -->
+            <rect x="-12" y="10" width="10" height="24" fill="var(--secondary)" stroke="var(--outline)" stroke-width="1.3"/>
+            <circle cx="-7" cy="5" r="4.5" fill="var(--background)" stroke="var(--outline)" stroke-width="1.3"/>
+
+            <rect x="44" y="12" width="10" height="22" fill="var(--ochre)" stroke="var(--outline)" stroke-width="1.3"/>
+            <circle cx="49" cy="7" r="4.5" fill="var(--background)" stroke="var(--outline)" stroke-width="1.3"/>
+
+            <rect x="58" y="14" width="10" height="20" fill="var(--on-surface-variant)" stroke="var(--outline)" stroke-width="1.3"/>
+            <circle cx="63" cy="9" r="4.5" fill="var(--background)" stroke="var(--outline)" stroke-width="1.3"/>
+          </g>
+
+          <!-- Reservoir water plane (single blue accent) -->
+          <path d="M0 ${waterTop} Q160 ${waterTop - 6} 320 ${waterTop + 3} T640 ${waterTop - 2} L640 230 L0 230 Z" fill="var(--water)" opacity="0.72"/>
+          <path d="M0 ${waterTop} Q160 ${waterTop - 6} 320 ${waterTop + 3} T640 ${waterTop - 2}" fill="none" stroke="var(--water-deep)" stroke-width="2"/>
+        </svg>`;
+    }
+
+    /* =========================================================================
+       RENDER VIEWS
+       ========================================================================= */
+    function renderHeaderMeta() {
+      const waterTag = document.getElementById(`header-water-tag`);
+      if (waterTag) {
+        waterTag.textContent = `Pantà de Vallfosca · ${state.resources.reservoirPct}%`;
+      }
+
+      const pillsEl = document.getElementById(`step-pills`);
+      const labelEl = document.getElementById(`phase-status-label`);
+      if (pillsEl) {
+        const steps = [
+          { key: `cover`, label: `Portada` },
+          { key: `prologue`, label: `Pròleg 90s` },
+          { key: `d1`, label: `Dia 1` },
+          { key: `d2`, label: `Dia 2` },
+          { key: `d3`, label: `Dia 3` },
+          { key: `epilogue`, label: `Comissió` }
+        ];
+        const currentKey = state.screen === `day` ? `d${state.day}` : state.screen;
+        const currentIdx = steps.findIndex(s => s.key === currentKey);
+        pillsEl.innerHTML = steps.map((s, idx) => {
+          const cls = idx === currentIdx ? `is-active` : (idx < currentIdx ? `is-done` : ``);
+          return `<span class="step-pill ${cls}">${s.label}</span>`;
+        }).join(``);
+      }
+      if (labelEl) {
+        if (state.screen === `cover`) labelEl.textContent = `Lectura prèvia al vol`;
+        else if (state.screen === `prologue`) labelEl.textContent = `Cabina inundant-se · Temps real`;
+        else if (state.screen === `epilogue`) labelEl.textContent = `Avaluació de la comissió · Final del prototip`;
+        else {
+          const phMap = { morning: `Matí · Assignar tasques`, afternoon: `Tarda · El foc`, night: `Nit · El quadern` };
+          labelEl.textContent = `Dia ${state.day} · ${phMap[state.phase]}`;
+        }
+      }
+    }
+
+    function renderResourcesStrip() {
+      const r = state.resources;
+      return `
+        <section class="resources-strip" aria-label="Inventari de recursos">
+          <div class="resource-tile ${r.heat <= 1 ? `is-warning` : ``}">
+            <span class="kicker">Escalfor</span>
+            <span class="resource-val">${r.heat}</span>
+            <span class="resource-note">Llenya i foc</span>
+          </div>
+          <div class="resource-tile is-water ${r.water <= 1 ? `is-warning` : ``}">
+            <span class="kicker">Aigua potable</span>
+            <span class="resource-val">${r.water}</span>
+            <span class="resource-note">1 ració/persona</span>
+          </div>
+          <div class="resource-tile ${r.food <= 1 ? `is-warning` : ``}">
+            <span class="kicker">Menjar</span>
+            <span class="resource-val">${r.food}</span>
+            <span class="resource-note">Racions</span>
+          </div>
+          <div class="resource-tile ${r.meds === 0 ? `is-warning` : ``}">
+            <span class="kicker">Medicina</span>
+            <span class="resource-val">${r.meds}</span>
+            <span class="resource-note">Farmaciola / herbes</span>
+          </div>
+          <div class="resource-tile">
+            <span class="kicker">Senyal rescat</span>
+            <span class="resource-val">${r.signal}%</span>
+            <span class="resource-note">${state.flags.hasRadio ? `Ràdio VHF activa` : `Només fum`}</span>
+          </div>
+        </section>`;
+    }
+
+    function renderSurvivorsPanel() {
+      const ids = [`alex`, `ricard`, `dani`, `montse`];
+      return `
+        <div class="washi-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: var(--space-sm);">
+            <h2 class="sub-heading" style="margin:0;">Supervivents a Vilanera</h2>
+            <span class="kicker">${state.designerMode ? `Confiança visible (proves)` : `Estats visibles`}</span>
+          </div>
+          <div class="survivors-grid">
+            ${ids.map(id => {
+              const meta = SURVIVOR_META[id];
+              const s = state.survivors[id];
+              const att = trustLabel(s.trust);
+              const isCrit = s.health < 45;
+              return `
+                <article class="survivor-card ${isCrit ? `is-critical` : ``}">
+                  <div class="survivor-head">
+                    <div class="portrait-box">${renderPortraitSvg(id)}</div>
+                    <div>
+                      <h3 class="survivor-name">${meta.name}, ${meta.age}</h3>
+                      <div class="survivor-role">${meta.role}</div>
+                      <div style="font-size:0.75rem; color: var(--on-surface-variant); margin-top:2px;">${s.statusNote}</div>
+                    </div>
+                  </div>
+                  <div class="stat-bars">
+                    <div class="stat-row">
+                      <span>Salut</span>
+                      <div class="bar-track"><div class="bar-fill ${s.health < 40 ? `is-danger` : (s.health < 65 ? `is-warn` : ``)}" style="width:${s.health}%"></div></div>
+                      <span>${s.health}%</span>
+                    </div>
+                    <div class="stat-row">
+                      <span>Fred</span>
+                      <div class="bar-track"><div class="bar-fill ${s.cold > 60 ? `is-danger` : `is-water`}" style="width:${s.cold}%"></div></div>
+                      <span>${s.cold}%</span>
+                    </div>
+                    <div class="stat-row">
+                      <span>Gana</span>
+                      <div class="bar-track"><div class="bar-fill ${s.hunger > 60 ? `is-danger` : `is-warn`}" style="width:${s.hunger}%"></div></div>
+                      <span>${s.hunger}%</span>
+                    </div>
+                  </div>
+                  <div class="attitude-row">
+                    <span style="color:var(--on-surface-variant); font-size:0.74rem;">${meta.ability}</span>
+                    ${id !== `alex` ? `<span class="tag-chip ${att.cls}">${att.text}${state.designerMode ? ` (${s.trust})` : ``}</span>` : `<span class="tag-chip">Narrador</span>`}
+                  </div>
+                </article>`;
+            }).join(``)}
+          </div>
+        </div>`;
+    }
+
+    function renderSidebar() {
+      return `
+        <aside class="sidebar-stack">
+          ${renderSurvivorsPanel()}
+
+          <div class="washi-card is-cinnabar">
+            <h2 class="sub-heading">Pistes sobre el Ricard i el desviament (${state.clues.length})</h2>
+            <ul class="clue-list">
+              ${state.clues.length === 0
+                ? `<li class="clue-item is-empty">Encara no has recollit cap pista contrastada. Observa el comandant quan el cuidin o escorcolleu el fuselatge.</li>`
+                : state.clues.map(c => `<li class="clue-item"><strong>Dia ${c.day} · ${c.title}:</strong> ${c.text}</li>`).join(``)
+              }
+            </ul>
+          </div>
+
+          <div class="washi-card">
+            <h2 class="sub-heading">Quadern escrit fins ara (${state.notebookEntries.length}/3)</h2>
+            ${state.notebookEntries.length === 0
+              ? `<p style="margin:0; font-size:0.875rem; color:var(--on-surface-variant);">Les pàgines del quadern s’aniran omplint cada nit abans de dormir.</p>`
+              : state.notebookEntries.map(e => `
+                <div class="notebook-page-entry">
+                  <div style="display:flex; justify-content:space-between; gap:8px; margin-bottom:4px;">
+                    <span class="kicker">Nit ${e.day}</span>
+                    <span class="tag-chip ${e.version === `falsa` ? `is-cinnabar` : (e.version === `suavitzada` ? `is-water` : ``)}">${e.label}</span>
+                  </div>
+                  <strong>${e.title}</strong>
+                  <p style="margin:4px 0 0 0; font-family:var(--font-body); font-size:0.85rem; color:var(--on-surface-variant);">${e.text}</p>
+                </div>`).join(``)
+            }
+          </div>
+
+          ${state.designerMode ? `
+            <div class="designer-box">
+              <strong style="text-transform:uppercase;">Vista de proves · Estat intern</strong>
+              <span>Dies: ${state.day}/3 · Fase: ${state.phase}</span>
+              <span>Ràdio VHF: ${state.flags.hasRadio ? `Sí` : `No`} · Quadern vol: ${state.flags.hasFlightLog ? `Sí` : `No`} · Insulina trobada: ${state.flags.insulinCaseFound ? `Sí` : `No`}</span>
+              <span>Confiança: Ricard ${state.survivors.ricard.trust} · Dani ${state.survivors.dani.trust} · Montse ${state.survivors.montse.trust}</span>
+            </div>` : ``}
+
+          <div class="washi-card">
+            <h2 class="sub-heading">Registre recent</h2>
+            <div class="log-feed">
+              ${state.log.length === 0
+                ? `<div class="log-entry" style="color:var(--on-surface-variant);">Obre el quadern per començar la travessa.</div>`
+                : state.log.map(item => `<div class="log-entry"><span class="log-tag">[${item.tag}]</span>${item.text}</div>`).join(``)
+              }
+            </div>
+          </div>
+        </aside>`;
+    }
+
+    function renderCoverView() {
+      return `
+        <div class="workspace-grid">
+          <main style="display:grid; gap:var(--space-md);">
+            <div class="diorama-frame">
+              <div class="tape-corner tape-tl"></div>
+              <div class="tape-corner tape-tr"></div>
+              <div class="diorama-svg-wrap">
+                ${renderDioramaSvg()}
+              </div>
+              <div class="diorama-caption">
+                <span>Diorama · Ruïnes de Vilanera (1962) emergent al pantà de Vallfosca</span>
+                <span>Sequera: 12%</span>
+              </div>
+            </div>
+
+            <div class="washi-card">
+              <span class="kicker">Premissa · Novembre al Prepirineu</span>
+              <h2 class="section-heading">Un avió s’enfonsa en un poble ofegat</h2>
+              <p>Un avió-taxi turbohèlice que volava de Barcelona a La Seu d’Urgell s’ha desviat de la ruta i ha acabat amarant al pantà de Vallfosca. La sequera ha deixat visible Vilanera, el poble que l’aigua va engolir el 1962.</p>
+              <p>Tu ets <strong>l’Àlex Serra</strong>, un passatger sense cap càrrec ni poder: només observes, preguntes, assignes feines i redactes el quadern cada nit. Aquest prototip comprova si cada decisió pesa des dels primers 90 segons fins al final del Dia 3.</p>
+              <div class="inline-notice">
+                <strong>Objectiu del prototip (Fase 1):</strong> Sobreviure al pròleg de 90 segons en temps real, gestionar 3 dies complets (matí, tarda i nit) i comprovar com les pistes sobre el comandant Ricard i la versió que escrius al quadern condicionen la comissió.
+              </div>
+              <div style="display:flex; flex-wrap:wrap; gap:var(--space-sm); margin-top:var(--space-md);">
+                <button type="button" class="btn btn-primary" onclick="startPrologue()">
+                  Començar els 90 segons
+                </button>
+              </div>
+            </div>
+          </main>
+
+          <aside class="sidebar-stack">
+            <div class="washi-card">
+              <h2 class="sub-heading">Els quatre personatges d’aquesta fase</h2>
+              <div style="display:grid; gap:var(--space-sm); margin-top:var(--space-sm);">
+                ${[`alex`, `ricard`, `dani`, `montse`].map(id => {
+                  const m = SURVIVOR_META[id];
+                  return `
+                    <div class="survivor-card">
+                      <div class="survivor-head">
+                        <div class="portrait-box">${renderPortraitSvg(id)}</div>
+                        <div>
+                          <h3 class="survivor-name">${m.name}, ${m.age}</h3>
+                          <div class="survivor-role">${m.role}</div>
+                          <div style="font-size:0.82rem; color:var(--on-surface-variant); margin-top:2px;">${m.ability}</div>
+                        </div>
+                      </div>
+                    </div>`;
+                }).join(``)}
+              </div>
+            </div>
+          </aside>
+        </div>`;
+    }
+
+    function renderPrologueView() {
+      const p = state.prologue;
+      const busyAct = p.activeActionId ? PROLOGUE_ACTIONS.find(a => a.id === p.activeActionId) : null;
+      return `
+        <div class="workspace-grid">
+          <main style="display:grid; gap:var(--space-md);">
+            <div class="prologue-timer-bar">
+              <div>
+                <span class="kicker" style="color:var(--water-deep);">Pròleg en temps real · Cabina inundant-se</span>
+                <div class="timer-readout ${p.timeLeft <= 20 ? `is-urgent` : ``}" id="prologue-timer-val">${p.timeLeft.toFixed(1)}s</div>
+                <span style="font-size:0.84rem; color:var(--on-surface-variant);">Només tens dues mans per carregar objectes (${p.objectsCarried}/${p.maxObjects} mans ocupades). No dona temps a tot.</span>
+              </div>
+              <button type="button" class="btn btn-water" onclick="finishPrologue(true)">
+                Saltar fora ara
+              </button>
+            </div>
+
+            <div class="diorama-frame">
+              <div class="tape-corner tape-tl"></div>
+              <div class="tape-corner tape-tr"></div>
+              <div class="diorama-svg-wrap">
+                ${renderDioramaSvg()}
+              </div>
+              <div class="diorama-caption">
+                <span>Secció de cartró · El morro s’enfonsa primer</span>
+                <span>Accions fetes: ${p.completed.length}/${PROLOGUE_ACTIONS.length}</span>
+              </div>
+            </div>
+
+            ${busyAct ? `
+              <div class="washi-card is-cinnabar">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--space-sm); flex-wrap:wrap;">
+                  <strong>En curs: ${busyAct.title}</strong>
+                  <span class="kicker" id="prologue-active-sec">Resten ${Math.max(0, busyAct.durationSec - p.activeProgress).toFixed(1)}s…</span>
+                </div>
+                <div class="bar-track" style="height:10px; margin: var(--space-sm) 0;">
+                  <div class="bar-fill is-danger" id="prologue-active-bar" style="width:${Math.min(100, (p.activeProgress / busyAct.durationSec) * 100).toFixed(1)}%"></div>
+                </div>
+                <button type="button" class="btn btn-compact" onclick="cancelPrologueAction()">Aturar i fer una altra cosa</button>
+              </div>` : ``}
+
+            <div class="actions-list">
+              ${PROLOGUE_ACTIONS.map(act => {
+                const isDone = p.completed.includes(act.id);
+                const isBusy = p.activeActionId === act.id;
+                const handsFull = act.isObject && p.objectsCarried >= p.maxObjects;
+                const disabled = isDone || !!p.activeActionId || handsFull;
+                return `
+                  <div class="action-item ${isDone ? `is-done` : (isBusy ? `is-busy` : ``)}">
+                    <div class="action-top">
+                      <div>
+                        <strong>${act.title}</strong>
+                        <span class="tag-chip" style="margin-left:6px;">${act.durationSec}s · ${act.isObject ? `1 mà` : `Persona`}</span>
+                      </div>
+                      <button type="button" class="btn btn-compact ${isDone ? `` : `btn-primary`}" ${disabled ? `disabled` : ``} onclick="triggerPrologueAction('${act.id}')">
+                        ${isDone ? `Fet` : (handsFull ? `Mans plenes` : (isBusy ? `Fent-ho…` : `Actuar`))}
+                      </button>
+                    </div>
+                    <div style="font-size:0.86rem; color:var(--on-surface-variant);">${act.detail}</div>
+                    <div class="kicker" style="color:var(--secondary);">${act.effectLabel}</div>
+                  </div>`;
+              }).join(``)}
+            </div>
+          </main>
+
+          ${renderSidebar()}
+        </div>`;
+    }
+
+    function renderMorningPhase() {
+      const actors = [
+        { id: `alex`, label: `Àlex Serra (Tu)` },
+        { id: `dani`, label: `Dani Ferrer (Bono: Pescar / Fuselatge)` },
+        { id: `montse`, label: `Montse Pujol (Bono: Explorar / Cuidar)` }
+      ];
+      if (state.day === 3 && state.survivors.ricard.conscious) {
+        actors.push({ id: `ricard`, label: `Ricard Bosch (Lúcid, força limitada)` });
+      }
+
+      return `
+        <div class="washi-card">
+          <span class="kicker">Dia ${state.day} · Fase 1: Matí</span>
+          <h2 class="section-heading">Assignar tasques a Vilanera</h2>
+          <p style="margin-top:0; color:var(--on-surface-variant);">
+            ${state.day < 3
+              ? `El comandant Ricard continua prostrat i febril al refugi: no pot treballar.`
+              : `L’aigua ha pujat aquesta nit (${state.resources.reservoirPct}%). El Ricard ha recuperat el coneixement, debilitat.`}
+          </p>
+
+          <div style="display:grid; gap:var(--space-sm); margin: var(--space-md) 0;">
+            ${actors.map(a => {
+              const current = state.morningAssignments[a.id] || `wood`;
+              return `
+                <div class="assign-row">
+                  <div>
+                    <span class="field-label">${a.label}</span>
+                    <div style="font-size:0.82rem; color:var(--on-surface-variant);">
+                      ${TASKS.find(t => t.id === current)?.desc || ``}
+                    </div>
+                  </div>
+                  <div>
+                    <label class="field-label" for="task-${a.id}">Tasca del matí</label>
+                    <select class="notebook-select" id="task-${a.id}" onchange="setMorningTask('${a.id}', this.value)">
+                      ${TASKS.map(t => `<option value="${t.id}" ${t.id === current ? `selected` : ``}>${t.label}${t.bonusFor === a.id ? ` ★` : ``}</option>`).join(``)}
+                    </select>
+                  </div>
+                </div>`;
+            }).join(``)}
+          </div>
+
+          <button type="button" class="btn btn-primary" onclick="executeMorningTasks()">
+            Executar tasques i passar a la tarda
+          </button>
+        </div>`;
+    }
+
+    function renderAfternoonPhase() {
+      if (state.afternoonStep === `situation`) {
+        const card = getSituationCard(state.day);
+        return `
+          <div class="washi-card is-cinnabar">
+            <span class="kicker">Dia ${state.day} · Fase 2: Tarda al foc (1/3)</span>
+            <h2 class="section-heading">${card.title}</h2>
+            <p>${card.prompt}</p>
+            <div class="choice-stack">
+              ${card.choices.map(c => `
+                <button type="button" class="choice-card" ${c.disabled ? `disabled` : ``} onclick="chooseSituation('${c.id}')">
+                  <span class="choice-title">${c.title}</span>
+                  <span class="choice-sub">${c.sub}${c.disabled ? ` (No tens prou recurs)` : ``}</span>
+                </button>`).join(``)}
+            </div>
+          </div>`;
+      }
+
+      if (state.afternoonStep === `notebook_read`) {
+        return `
+          <div class="washi-card is-cinnabar">
+            <span class="kicker">Conseqüència visible del quadern</span>
+            <h2 class="section-heading">Algú ha llegit el teu quadern</h2>
+            <div class="dialogue-box is-dani">
+              <p class="dialogue-quote">${state.flags.notebookReadReaction}</p>
+            </div>
+            <p style="margin-top:var(--space-sm); color:var(--on-surface-variant);">El que vas apuntar les nits anteriors ja corre pel campament abans d’arribar a la comissió.</p>
+            <button type="button" class="btn btn-primary" onclick="continueFromNotebookRead()">
+              Continuar amb el racionament
+            </button>
+          </div>`;
+      }
+
+      if (state.afternoonStep === `ration`) {
+        const totals = getRationTotals();
+        const r = state.resources;
+        const overWater = totals.water > r.water;
+        const overFood = totals.food > r.food;
+        const overMeds = totals.meds > r.meds;
+        const invalid = overWater || overFood || overMeds;
+
+        return `
+          <div class="washi-card">
+            <span class="kicker">Dia ${state.day} · Fase 2: Tarda al foc (2/3)</span>
+            <h2 class="section-heading">Racionament de recursos</h2>
+            ${state.situationOutcomeText ? `<div class="inline-notice">${state.situationOutcomeText}</div>` : ``}
+            <p style="margin-top:0; color:var(--on-surface-variant);">Cada recurs té una cara: decideix qui rep aigua, menjar o medicina aquesta tarda, i quanta llenya cremeu a la nit.</p>
+
+            <div class="ration-grid">
+              ${[`alex`, `ricard`, `dani`, `montse`].map(id => {
+                const m = SURVIVOR_META[id];
+                const rr = state.rations[id];
+                return `
+                  <div class="ration-row">
+                    <div>
+                      <strong>${m.name}</strong>
+                      <div style="font-size:0.78rem; color:var(--on-surface-variant);">Salut ${state.survivors[id].health}% · Fred ${state.survivors[id].cold}% · Gana ${state.survivors[id].hunger}%</div>
+                    </div>
+                    <div class="ration-toggles">
+                      <button type="button" class="btn btn-compact btn-toggle ${rr.water ? `is-on` : ``}" onclick="toggleRation('${id}', 'water')">
+                        Aigua ${rr.water ? `✓` : `—`}
+                      </button>
+                      <button type="button" class="btn btn-compact btn-toggle ${rr.food ? `is-on` : ``}" onclick="toggleRation('${id}', 'food')">
+                        Menjar ${rr.food ? `✓` : `—`}
+                      </button>
+                      <button type="button" class="btn btn-compact btn-toggle ${rr.meds ? `is-on` : ``}" onclick="toggleRation('${id}', 'meds')">
+                        Med ${rr.meds ? `✓` : `—`}
+                      </button>
+                    </div>
+                  </div>`;
+              }).join(``)}
+            </div>
+
+            <div style="display:flex; align-items:end; justify-content:space-between; flex-wrap:wrap; gap:var(--space-md); margin-top:var(--space-sm);">
+              <div>
+                <label class="field-label" for="fire-heat-select">Llenya per al foc nocturn (Tens ${r.heat})</label>
+                <select class="notebook-select" id="fire-heat-select" onchange="setFireHeat(this.value)" style="width:auto; min-width:210px;">
+                  <option value="0" ${totals.heat === 0 ? `selected` : ``}>0 · Sense foc (fred fort)</option>
+                  ${r.heat >= 1 ? `<option value="1" ${totals.heat === 1 ? `selected` : ``}>1 · Foc mínim (-1 Escalfor)</option>` : ``}
+                  ${r.heat >= 2 ? `<option value="2" ${totals.heat === 2 ? `selected` : ``}>2 · Foc alt (-2 Escalfor, escalfa)</option>` : ``}
+                </select>
+              </div>
+              <div style="font-family:var(--font-label); font-size:0.78rem;">
+                Consum: Aigua ${totals.water}/${r.water} · Menjar ${totals.food}/${r.food} · Med ${totals.meds}/${r.meds}
+              </div>
+            </div>
+
+            ${invalid ? `<div class="inline-notice is-alert" style="margin-top:var(--space-sm);">Estàs assignant més recursos dels que tens al sac. Desmarca alguna ració abans de repartir.</div>` : ``}
+
+            <div style="margin-top:var(--space-md);">
+              <button type="button" class="btn btn-primary" ${invalid ? `disabled` : ``} onclick="applyRations()">
+                Confirmar racionament i parlar al foc
+              </button>
+            </div>
+          </div>`;
+      }
+
+      // Conversation step
+      return `
+        <div class="washi-card">
+          <span class="kicker">Dia ${state.day} · Fase 2: Tarda al foc (3/3)</span>
+          <h2 class="section-heading">Conversa al voltant del foc</h2>
+          ${!state.talkedTo ? `
+            <p style="margin-top:0; color:var(--on-surface-variant);">Abans que caigui la nit, només tens temps per parlar a fons amb <strong>un sol personatge</strong>. Escull amb qui: les converses canvien la confiança i obren secrets.</p>
+            <div class="choice-stack">
+              <button type="button" class="choice-card" onclick="talkToCharacter('dani')">
+                <span class="choice-title">Parlar amb en Dani Ferrer</span>
+                <span class="choice-sub">Pregunta-li què va veure a la cabina i què pensa de l’accident.</span>
+              </button>
+              <button type="button" class="choice-card" onclick="talkToCharacter('montse')">
+                <span class="choice-title">Parlar amb la Montse Pujol</span>
+                <span class="choice-sub">Escolta què sap de Vilanera, de la campana i dels símptomes del comandant.</span>
+              </button>
+              <button type="button" class="choice-card" onclick="talkToCharacter('ricard')">
+                <span class="choice-title">Acostar-te al Ricard Bosch</span>
+                <span class="choice-sub">Comprova si reacciona i intenta esbrinar què amaga «el paquet».</span>
+              </button>
+            </div>
+          ` : `
+            <div class="dialogue-box ${state.talkDialogue.cls}">
+              <span class="kicker">${state.talkDialogue.speaker}</span>
+              <p class="dialogue-quote">${state.talkDialogue.quote}</p>
+              <div class="kicker" style="color:var(--secondary);">${state.talkDialogue.note}</div>
+            </div>
+            <div style="margin-top:var(--space-md);">
+              <button type="button" class="btn btn-primary" onclick="goToNightPhase()">
+                Obrir el quadern · Passar a la nit
+              </button>
+            </div>
+          `}
+        </div>`;
+    }
+
+    function renderNightPhase() {
+      const opts = getNotebookOptions(state.day);
+      return `
+        <div class="washi-card is-water" style="background:var(--surface-container-low); border-left-color: var(--outline);">
+          <span class="kicker">Dia ${state.day} · Fase 3: Nit</span>
+          <h2 class="section-heading">Escriure al quadern de l’Àlex</h2>
+          <p style="margin-top:0; color:var(--on-surface-variant);">Tria quina versió deixes per escrit aquesta nit. La comissió compararà el teu quadern amb els testimonis reals del Dani, la Montse i el Ricard.</p>
+
+          <div class="choice-stack">
+            ${opts.map(o => `
+              <button type="button" class="choice-card ${state.selectedNotebookVersion === o.version ? `is-selected` : ``}" onclick="selectNotebookVersion('${o.version}')">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                  <span class="tag-chip ${o.version === `falsa` ? `is-cinnabar` : (o.version === `suavitzada` ? `is-water` : ``)}">${o.label}</span>
+                  <span style="font-size:0.75rem; color:var(--on-surface-variant);">${o.realitySummary}</span>
+                </div>
+                <span class="choice-title">${o.title}</span>
+                <span class="choice-sub">${o.text}</span>
+              </button>`).join(``)}
+          </div>
+
+          <div style="margin-top:var(--space-md);">
+            <button type="button" class="btn btn-primary" ${!state.selectedNotebookVersion ? `disabled` : ``} onclick="commitNightEntry()">
+              ${state.day < 3 ? `Tancar el quadern i dormir fins al Dia ${state.day + 1}` : `Tancar la Nit 3 i veure el judici de la Comissió`}
+            </button>
+          </div>
+        </div>`;
+    }
+
+    function renderEpilogueView() {
+      const honestCount = state.notebookEntries.filter(e => e.version === `certa`).length;
+      const falseCount = state.notebookEntries.filter(e => e.version === `falsa`).length;
+      const cluesCount = state.clues.length;
+      const ricardAliveGood = state.survivors.ricard.health >= 35;
+
+      let verdictTitle = ``;
+      let verdictText = ``;
+      if (honestCount >= 2 && cluesCount >= 3 && ricardAliveGood) {
+        verdictTitle = `Testimoni sòlid · La veritat del desviament surt a la llum`;
+        verdictText = `Les teves anotacions coincideixen amb les declaracions del Dani i la Montse, i el comandant arriba en condicions d’assumir la responsabilitat de la hipoglucèmia ocultada.`;
+      } else if (falseCount >= 2) {
+        verdictTitle = `Quadern desacreditat · Contradiccions greus a la sala`;
+        verdictText = `Les anotacions en vermell de la comissió creuen el teu quadern amb els testimonis reals. En Dani i la Montse et desmenteixen públicament i la teva credibilitat queda enfonsada.`;
+      } else if (!ricardAliveGood) {
+        verdictTitle = `Silenci forçat · El comandant gairebé no pot declarar`;
+        verdictText = `La manca d’atenció deixa el Ricard en estat crític. Sense la seva versió directa, les pistes parcials no basten per tancar l’expedient.`;
+      } else {
+        verdictTitle = `Relat ambigu · Cas obert pendent d’ampliació`;
+        verdictText = `El teu quadern suavitza conflictes i deixa zones grises. La comissió cita tots els supervivents per a una segona ronda d’interrogatoris.`;
+      }
+
+      return `
+        <div class="workspace-grid">
+          <main style="display:grid; gap:var(--space-md);">
+            <div class="washi-card is-cinnabar">
+              <span class="kicker">Epíleg del prototip · Taula de la Comissió d’Investigació</span>
+              <h2 class="section-heading">${verdictTitle}</h2>
+              <p>${verdictText}</p>
+              <div style="display:flex; flex-wrap:wrap; gap:var(--space-sm); margin-top:var(--space-sm);">
+                <span class="tag-chip">Pistes trobades: ${cluesCount}/6</span>
+                <span class="tag-chip">Entrades certes: ${honestCount}/3</span>
+                <span class="tag-chip is-cinnabar">Entrades falses: ${falseCount}/3</span>
+                <span class="tag-chip is-water">Senyal acumulat: ${state.resources.signal}%</span>
+              </div>
+            </div>
+
+            <div class="washi-card">
+              <h2 class="sub-heading">Fotocòpia del teu quadern amb anotacions de la comissió</h2>
+              ${state.notebookEntries.map(e => {
+                let redNote = ``;
+                if (e.version === `certa`) {
+                  redNote = `ANOTACIÓ COMISSIÓ: Corroborat pels altres testimonis i per les restes recuperades.`;
+                } else if (e.version === `suavitzada`) {
+                  redNote = `ANOTACIÓ COMISSIÓ: Omet fets rellevants descrits per M. Pujol i D. Ferrer.`;
+                } else {
+                  redNote = `ANOTACIÓ COMISSIÓ [CONTRADICCIÓ]: El registre del quadern no coincideix amb les declaracions creuades.`;
+                }
+                return `
+                  <div class="notebook-page-entry">
+                    <div style="display:flex; justify-content:space-between; gap:8px;">
+                      <span class="kicker">Nit ${e.day} · ${e.label}</span>
+                    </div>
+                    <strong>${e.title}</strong>
+                    <p style="margin:4px 0 0 0; font-family:var(--font-body); font-size:0.88rem;">${e.text}</p>
+                    <div class="commission-note">${redNote}</div>
+                  </div>`;
+              }).join(``)}
+
+              <div style="display:flex; flex-wrap:wrap; gap:var(--space-sm); margin-top:var(--space-md);">
+                <button type="button" class="btn btn-primary" onclick="exportPlaytestSummary()">
+                  Descarregar resum de la prova (.txt)
+                </button>
+                <button type="button" class="btn" id="btn-epilogue-reset" onclick="handleResetClick(this)">
+                  Tornar a jugar el prototip
+                </button>
+              </div>
+            </div>
+          </main>
+
+          ${renderSidebar()}
+        </div>`;
+    }
+
+    function renderDayView() {
+      let phaseContent = ``;
+      if (state.phase === `morning`) phaseContent = renderMorningPhase();
+      else if (state.phase === `afternoon`) phaseContent = renderAfternoonPhase();
+      else phaseContent = renderNightPhase();
+
+      return `
+        ${renderResourcesStrip()}
+        <div class="workspace-grid" style="margin-top:var(--space-md);">
+          <main style="display:grid; gap:var(--space-md);">
+            <div class="diorama-frame">
+              <div class="tape-corner tape-tl"></div>
+              <div class="tape-corner tape-tr"></div>
+              <div class="diorama-svg-wrap">
+                ${renderDioramaSvg()}
+              </div>
+              <div class="diorama-caption">
+                <span>Vilanera · Dia ${state.day} (${state.phase === `morning` ? `Matí de boira` : (state.phase === `afternoon` ? `Tarda al foc` : `Nit al refugi`)})</span>
+                <span>Aigua del pantà: ${state.resources.reservoirPct}%</span>
+              </div>
+            </div>
+            ${phaseContent}
+          </main>
+          ${renderSidebar()}
+        </div>`;
+    }
+
+    function render() {
+      renderHeaderMeta();
+      const root = document.getElementById(`app-root`);
+      if (!root) return;
+
+      if (state.screen === `cover`) root.innerHTML = renderCoverView();
+      else if (state.screen === `prologue`) root.innerHTML = renderPrologueView();
+      else if (state.screen === `day`) root.innerHTML = renderDayView();
+      else root.innerHTML = renderEpilogueView();
+    }
+
+    /* =========================================================================
+       BOOT SEQUENCE
+       ========================================================================= */
+    async function initApp() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved) {
+            state = mergeRestoredState(saved);
+            state.soundOn = false;
+          }
+        }
+      } catch (e) {
+        // Fallback to clean state
+      }
+
+      const btnDesigner = document.getElementById(`btn-designer`);
+      if (btnDesigner) {
+        btnDesigner.classList.toggle(`is-on`, state.designerMode);
+        btnDesigner.setAttribute(`aria-pressed`, state.designerMode ? `true` : `false`);
+        btnDesigner.textContent = state.designerMode ? `Vista proves: On` : `Vista proves: Off`;
+      }
+
+      render();
+
+      if (state.screen === `prologue` && !state.prologue.finished) {
+        startPrologueTimer();
+      }
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+</body>
+</html>
