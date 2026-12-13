@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="artifact-type" content="tool">
   <meta name="design-style" content="kiln">
-  <title>Aigües baixes · Prototip jugable (Fase 1)</title>
+  <title>Aigües baixes · Prototip jugable (v1.1)</title>
   <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Shippori+Mincho:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -933,6 +933,19 @@
       .assign-row { grid-template-columns: 1fr; }
     }
 
+    .paper-art { display:block; width:100%; object-fit:contain; max-height:72vh; background:#39291e; }
+    .fire-scene { aspect-ratio: 1; overflow:hidden; }
+    .fire-scene img { display:block; width:100%; }
+    @media (max-width:640px) {
+      button, .btn, select { min-height:46px; touch-action:manipulation; white-space:normal; }
+      select { font-size:16px; }
+      .ration-row { display:grid; grid-template-columns:1fr; }
+      .ration-toggles { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; }
+      .ration-toggles .btn { padding:5px 2px; min-width:0; }
+      .header-right { flex-wrap:wrap; }
+      .diorama-svg-wrap { min-height:0; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
@@ -943,12 +956,13 @@
   </style>
 </head>
 <body>
+  <div id="save-warning" role="alert" hidden>No s’ha pogut desar la partida en aquest dispositiu.</div>
   <div class="notebook-desk">
     <div class="notebook-inner">
       <header class="notebook-header">
         <div>
           <div class="header-meta">
-            <span class="kicker">Prototip jugable · Fase 1</span>
+            <span class="kicker">Fase 1 · v1.1</span>
             <span class="tag-chip is-water" id="header-water-tag">Pantà de Vallfosca · 12%</span>
           </div>
           <h1 class="display-title">Aigües baixes</h1>
@@ -1181,7 +1195,22 @@
     /* =========================================================================
        PERSISTENCE (notebookAppApi)
        ========================================================================= */
+    const saveKey = 'aigues-baixes.fase1';
+    function saveLocal() {
+      try {
+        localStorage.setItem(saveKey, JSON.stringify(state));
+      } catch {
+        document.getElementById('save-warning').hidden = false;
+      }
+    }
+
+    window.addEventListener('pagehide', saveLocal);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) saveLocal();
+    });
+
     async function saveState() {
+      saveLocal();
       try {
         if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
           await window.notebookAppApi.setAppState(state);
@@ -1405,6 +1434,7 @@
           finishPrologue(false);
           return;
         }
+        if (Number.isInteger(state.prologue.timeLeft)) saveLocal();
         updatePrologueLiveDom();
       }, 100);
     }
@@ -1806,7 +1836,13 @@
 
       // Trigger mid-game notebook reading event on Day 2 or Day 3 if player has prior entries!
       if (state.day >= 2 && !state.flags.notebookReadEventDone && state.notebookEntries.length > 0) {
+        const before = Object.keys(SURVIVOR_META).map(id => state.survivors[id].trust);
         triggerNotebookReadEvent();
+        state.flags.trustChanges = Object.keys(SURVIVOR_META).flatMap((id, i) => {
+          const delta = state.survivors[id].trust - before[i];
+          if (!delta) return [];
+          return [SURVIVOR_META[id].name + (delta > 0 ? ' confia més en tu' : ' confia menys en tu')];
+        });
         state.afternoonStep = `notebook_read`;
       } else {
         state.afternoonStep = `ration`;
@@ -2107,6 +2143,7 @@
 
     function selectNotebookVersion(ver) {
       state.selectedNotebookVersion = ver;
+      saveState();
       render();
     }
 
@@ -2566,7 +2603,7 @@
               <div class="tape-corner tape-tl"></div>
               <div class="tape-corner tape-tr"></div>
               <div class="diorama-svg-wrap">
-                ${renderDioramaSvg()}
+                <img class="paper-art" src="portada.webp" alt="Aigües baixes. L’Àlex contempla el campanar i l’avió estavellat a Vilanera.">
               </div>
               <div class="diorama-caption">
                 <span>Diorama · Ruïnes de Vilanera (1962) emergent al pantà de Vallfosca</span>
@@ -2580,7 +2617,7 @@
               <p>Un avió-taxi turbohèlice que volava de Barcelona a La Seu d’Urgell s’ha desviat de la ruta i ha acabat amarant al pantà de Vallfosca. La sequera ha deixat visible Vilanera, el poble que l’aigua va engolir el 1962.</p>
               <p>Tu ets <strong>l’Àlex Serra</strong>, un passatger sense cap càrrec ni poder: només observes, preguntes, assignes feines i redactes el quadern cada nit. Aquest prototip comprova si cada decisió pesa des dels primers 90 segons fins al final del Dia 3.</p>
               <div class="inline-notice">
-                <strong>Objectiu del prototip (Fase 1):</strong> Sobreviure al pròleg de 90 segons en temps real, gestionar 3 dies complets (matí, tarda i nit) i comprovar com les pistes sobre el comandant Ricard i la versió que escrius al quadern condicionen la comissió.
+                <strong>Objectiu del prototip (v1.1):</strong> Sobreviure al pròleg de 90 segons en temps real, gestionar 3 dies complets (matí, tarda i nit) i comprovar com les pistes sobre el comandant Ricard i la versió que escrius al quadern condicionen la comissió.
               </div>
               <div style="display:flex; flex-wrap:wrap; gap:var(--space-sm); margin-top:var(--space-md);">
                 <button type="button" class="btn btn-primary" onclick="startPrologue()">
@@ -2753,10 +2790,11 @@
           <div class="washi-card is-cinnabar">
             <span class="kicker">Conseqüència visible del quadern</span>
             <h2 class="section-heading">Algú ha llegit el teu quadern</h2>
-            <div class="dialogue-box is-dani">
+            <blockquote>${state.notebookEntries.at(-1).text}</blockquote>
+            <div class="dialogue-box">
               <p class="dialogue-quote">${state.flags.notebookReadReaction}</p>
             </div>
-            <p style="margin-top:var(--space-sm); color:var(--on-surface-variant);">El que vas apuntar les nits anteriors ja corre pel campament abans d’arribar a la comissió.</p>
+            <p style="margin-top:var(--space-sm); color:var(--on-surface-variant);">${(state.flags.trustChanges || []).join(' · ')}</p>
             <button type="button" class="btn btn-primary" onclick="continueFromNotebookRead()">
               Continuar amb el racionament
             </button>
@@ -2979,7 +3017,9 @@
               <div class="tape-corner tape-tl"></div>
               <div class="tape-corner tape-tr"></div>
               <div class="diorama-svg-wrap">
-                ${renderDioramaSvg()}
+                ${state.day === 2 && state.phase === 'afternoon'
+                  ? '<div class="fire-scene"><img src="foc.webp" alt="La Montse conversa vora el foc entre les ruïnes de Vilanera."></div>'
+                  : renderDioramaSvg()}
               </div>
               <div class="diorama-caption">
                 <span>Vilanera · Dia ${state.day} (${state.phase === `morning` ? `Matí de boira` : (state.phase === `afternoon` ? `Tarda al foc` : `Nit al refugi`)})</span>
@@ -3007,6 +3047,15 @@
        BOOT SEQUENCE
        ========================================================================= */
     async function initApp() {
+      try {
+        const local = JSON.parse(localStorage.getItem(saveKey));
+        if (local) {
+          state = mergeRestoredState(local);
+          state.soundOn = false;
+        }
+      } catch {
+        document.getElementById('save-warning').hidden = false;
+      }
       try {
         if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
           const saved = await window.notebookAppApi.getAppState();
