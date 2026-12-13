@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="artifact-type" content="tool">
   <meta name="design-style" content="kiln">
-  <title>Aigües baixes · Prototip jugable (v1.2)</title>
-  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Shippori+Mincho:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <title>Aigües baixes · Prototip jugable (v1.3)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Geist+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Shippori+Mincho:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
       color-scheme: light;
@@ -1001,9 +1001,56 @@
       .prologue-timer-bar { padding:7px; gap:6px; margin:0; }
       .timer-readout { font-size:28px; }
       .prologue-timer-bar .kicker { display:none; }
-      [data-screen="prologue"] .diorama-frame { display:none; }
+
       .action-top { flex-wrap:wrap; }
       .action-item .btn { width:100%; }
+    }
+    :root {
+      --hand: Kalam, "Segoe Print", cursive;
+      --background:#f7ecd4;
+      --surface-container-low:#f2e3c5;
+      --on-surface:#372b23;
+      --primary:#23454b;
+      --outline:#563e2d;
+    }
+    body:not([data-screen="cover"]) { background:#60412e; }
+    body:not([data-screen="cover"]) .notebook-desk {
+      background:linear-gradient(90deg,transparent 30px,#b6695652 31px,transparent 32px),
+        repeating-linear-gradient(transparent 0 29px,#63829733 29px 30px),radial-gradient(ellipse,#fff5de,#ead4ab);
+    }
+    .washi-card, .action-item, .survivor-card, .ration-row, .resource-tile {
+      border:1px solid #bba178; box-shadow:1px 3px 4px #4c342323;
+      background-color:#fff5df;
+    }
+    .washi-card { background:repeating-linear-gradient(transparent 0 29px,#81939c26 29px 30px),#fff5df; }
+    .display-title,.section-heading,.sub-heading,.choice-title,.survivor-name { font-family:var(--hand); line-height:1.25; color:#273f55; }
+    .phase-ribbon { background:transparent; border:0; padding:0; }
+    .step-pill { border:0; background:#e2c38c; border-radius:6px 6px 0 0; box-shadow:1px 2px 3px #643f282e; }
+    .step-pill.is-active { background:#27545a; color:white; }
+    .choice-card, .choice-card:hover:not(:disabled) {
+      border:1.5px solid #775438; border-radius:22px 22px 4px 22px; background:#fffbef;
+      padding:14px 18px; box-shadow:2px 3px 0 #c6ac82;
+    }
+    .choice-card.is-selected { background:#d5e8e4; border:2px solid #226265; }
+    .choice-title { font-size:1.18rem; }
+    .speech { display:grid; grid-template-columns:clamp(48px,10vw,82px) 1fr; gap:16px; align-items:start; margin:18px 0; }
+    .speech svg { display:block; width:100%; border:3px solid #fff9e9; box-shadow:1px 3px 6px #38221959; transform:rotate(-4deg); }
+    .balloon { background:#fffcf2; border:2px solid #4d382b; position:relative; border-radius:22px 28px 24px 16px; padding:14px 18px; box-shadow:3px 4px 0 #bda78077; }
+    .balloon::before { content:''; position:absolute; top:22px; left:-9px; width:14px; height:14px; background:#fffcf2; border:solid #4d382b; border-width:0 0 2px 2px; transform:rotate(45deg); }
+    .balloon p, blockquote { font:1.22rem/1.48 var(--hand); color:#213c53; margin:6px 0; }
+    .scene { position:relative; overflow:hidden; aspect-ratio:1.52; background:#47321f; }
+    .scene img { width:100%; height:100%; display:block; object-fit:cover; }
+    .scene.afternoon { aspect-ratio:1.21; }
+    .scene.afternoon img { object-position:50% 17%; }
+    .flood { position:absolute; inset:auto 0 0; background:linear-gradient(#83ced488,#0e4966ce); border-top:3px solid #e7f6ebaa; clip-path:polygon(0 6%,18% 0,40% 7%,67% 1%,85% 6%,100% 0,100% 100%,0 100%); }
+    .diorama-svg-wrap { min-height:0; }
+    @media(max-width:640px) {
+      .speech { grid-template-columns:40px 1fr; gap:12px; }
+      .balloon { padding:10px; }
+      .balloon p { font-size:1.07rem; }
+      .washi-card { padding:13px; }
+      .diorama-frame { padding:6px; }
+      .diorama-caption { flex-wrap:wrap; gap:4px; }
     }
   </style>
 </head>
@@ -1014,7 +1061,7 @@
       <header class="notebook-header">
         <div>
           <div class="header-meta">
-            <span class="kicker">Fase 1 · v1.2</span>
+            <span class="kicker">Fase 1 · v1.3</span>
             <span class="tag-chip is-water" id="header-water-tag">Pantà de Vallfosca · 12%</span>
           </div>
           <h1 class="display-title">Aigües baixes</h1>
@@ -1603,13 +1650,8 @@
         tEl.textContent = `${state.prologue.timeLeft.toFixed(1)}s`;
         tEl.classList.toggle(`is-urgent`, state.prologue.timeLeft <= 20);
       }
-      const waterEl = document.getElementById(`diorama-cabin-water`);
-      if (waterEl) {
-        const pct = 1 - (state.prologue.timeLeft / 90);
-        const y = 175 - pct * 105;
-        waterEl.setAttribute(`y`, y.toFixed(1));
-        waterEl.setAttribute(`height`, (220 - y).toFixed(1));
-      }
+      const waterEl = document.querySelector('.flood');
+      if (waterEl) waterEl.style.height = floodHeight() + '%';
       const progBar = document.getElementById(`prologue-active-bar`);
       const progText = document.getElementById(`prologue-active-sec`);
       if (progBar && state.prologue.activeActionId) {
@@ -2344,141 +2386,32 @@
         </svg>`;
     }
 
-    function renderDioramaSvg() {
-      if (state.screen === `prologue`) {
-        const pct = 1 - (state.prologue.timeLeft / 90);
-        const waterY = (175 - pct * 105).toFixed(1);
-        const waterH = (220 - waterY).toFixed(1);
-        const done = state.prologue.completed;
-        return `
-          <svg viewBox="0 0 640 230" aria-hidden="true">
-            <!-- Outer cardboard backdrop -->
-            <rect width="640" height="230" fill="var(--surface-container)"/>
-            <!-- Reservoir outside cabin -->
-            <path d="M0 150 Q160 142 320 152 T640 148 L640 230 L0 230 Z" fill="var(--water)" opacity="0.28"/>
-            <!-- Tilted cardboard plane fuselage cross-section -->
-            <g transform="rotate(-7 320 115)">
-              <rect x="48" y="42" width="544" height="136" rx="22" fill="var(--cardboard-light)" stroke="var(--outline)" stroke-width="2.5"/>
-              <path d="M48 80 L18 112 L48 148 Z" fill="var(--cardboard)" stroke="var(--outline)" stroke-width="2"/>
-              <!-- Overhead bin -->
-              <rect x="190" y="48" width="230" height="24" fill="var(--cardboard)" stroke="var(--outline)" stroke-width="1.5"/>
-              <!-- Cockpit -->
-              <rect x="64" y="64" width="102" height="94" fill="var(--surface-container-low)" stroke="var(--outline)" stroke-width="1.5"/>
-              <text x="74" y="82" font-family="Geist Mono, monospace" font-size="10" fill="var(--on-surface-variant)">CABINA</text>
-              <!-- Ricard silhouette -->
-              <g opacity="${done.includes(`help_ricard`) ? `0.25` : `1`}">
-                <circle cx="106" cy="116" r="10" fill="var(--tertiary)" stroke="var(--outline)" stroke-width="1.5"/>
-                <rect x="94" y="128" width="24" height="26" fill="var(--water-deep)" stroke="var(--outline)" stroke-width="1.5"/>
-                <text x="78" y="166" font-family="Geist Mono, monospace" font-size="9" fill="var(--tertiary)">RICARD</text>
-              </g>
-              <!-- Medkit on wall -->
-              <g opacity="${done.includes(`grab_medkit`) ? `0.2` : `1`}">
-                <rect x="202" y="84" width="32" height="24" fill="var(--background)" stroke="var(--tertiary)" stroke-width="2"/>
-                <line x1="218" y1="89" x2="218" y2="103" stroke="var(--tertiary)" stroke-width="2.5"/>
-                <line x1="211" y1="96" x2="225" y2="96" stroke="var(--tertiary)" stroke-width="2.5"/>
-              </g>
-              <!-- Montse silhouette -->
-              <g opacity="${done.includes(`help_montse`) ? `0.25` : `1`}">
-                <circle cx="315" cy="112" r="10" fill="var(--on-surface-variant)" stroke="var(--outline)" stroke-width="1.5"/>
-                <rect x="303" y="124" width="24" height="28" fill="var(--secondary)" stroke="var(--outline)" stroke-width="1.5"/>
-                <text x="295" y="166" font-family="Geist Mono, monospace" font-size="9" fill="var(--on-surface)">MONTSE</text>
-              </g>
-              <!-- Dani at rear door -->
-              <g opacity="${done.includes(`help_dani`) ? `0.25` : `1`}">
-                <circle cx="465" cy="110" r="10" fill="var(--ochre)" stroke="var(--outline)" stroke-width="1.5"/>
-                <rect x="453" y="122" width="24" height="30" fill="var(--ochre)" stroke="var(--outline)" stroke-width="1.5"/>
-                <text x="452" y="166" font-family="Geist Mono, monospace" font-size="9" fill="var(--on-surface)">DANI</text>
-              </g>
-              <!-- Rear exit door -->
-              <rect x="524" y="64" width="44" height="94" fill="var(--water-wash)" stroke="var(--outline)" stroke-dasharray="4 3" stroke-width="1.5"/>
-              <text x="530" y="114" font-family="Geist Mono, monospace" font-size="9" fill="var(--water-deep)">SORTIDA</text>
-            </g>
-            <!-- Rising water inside cabin -->
-            <rect id="diorama-cabin-water" x="0" y="${waterY}" width="640" height="${waterH}" fill="var(--water)" opacity="0.58"/>
-            <line x1="0" y1="${waterY}" x2="640" y2="${waterY}" stroke="var(--water-deep)" stroke-width="2" stroke-dasharray="8 4"/>
-          </svg>`;
-      }
-
-      // Vilanera Diorama (Cover, Days 1-3, Epilogue)
-      const isNight = state.phase === `night`;
-      const isAfternoon = state.phase === `afternoon`;
-      const skyFill = isNight ? `var(--night-sky)` : (isAfternoon ? `var(--ochre-wash)` : `var(--surface-container-low)`);
-      const ridgeFill = isNight ? `var(--night-wash)` : `var(--cardboard-dark)`;
-      const mountainFill = isNight ? `var(--on-surface-variant)` : `var(--cardboard)`;
-      const waterLevelOffset = (state.resources.reservoirPct - 12) * 5;
-      const waterTop = 166 - waterLevelOffset;
-
-      return `
-        <svg viewBox="0 0 640 230" aria-hidden="true">
-          <!-- Sky plane -->
-          <rect width="640" height="230" fill="${skyFill}"/>
-          <!-- Distant Pre-Pyrenean cardboard ridges (layered cutout planes) -->
-          <path d="M0 118 L95 72 L195 104 L310 56 L445 96 L560 66 L640 94 L640 230 L0 230 Z" fill="${ridgeFill}" stroke="var(--outline)" stroke-width="1.5"/>
-          <path d="M0 142 L130 112 L265 134 L405 108 L545 128 L640 114 L640 230 L0 230 Z" fill="${mountainFill}" stroke="var(--outline)" stroke-width="1.5"/>
-
-          <!-- Mud bank & cracked drought shore -->
-          <path d="M0 156 Q220 148 390 164 L640 158 L640 230 L0 230 Z" fill="var(--cardboard-light)" stroke="var(--outline)" stroke-width="1.5"/>
-
-          <!-- Airplane tail sticking out of shallow reservoir water on the right -->
-          <g transform="translate(495, 130) rotate(16)">
-            <path d="M0 32 L54 12 L78 24 L26 42 Z" fill="var(--surface-container-high)" stroke="var(--outline)" stroke-width="1.6"/>
-            <path d="M44 16 L60 -12 L74 -10 L62 18 Z" fill="var(--tertiary)" stroke="var(--outline)" stroke-width="1.6"/>
-          </g>
-
-          <!-- Submerged Vilanera stone church belltower (1962) -->
-          <g transform="translate(362, 68)">
-            <rect x="0" y="24" width="36" height="84" fill="var(--surface-container)" stroke="var(--outline)" stroke-width="1.8"/>
-            <path d="M-4 24 L18 0 L40 24 Z" fill="var(--ochre)" stroke="var(--outline)" stroke-width="1.8"/>
-            <!-- Bell opening & bell -->
-            <rect x="11" y="34" width="14" height="20" rx="6" fill="var(--on-surface)"/>
-            <circle cx="18" cy="44" r="3.5" fill="var(--cardboard)"/>
-            <!-- Silt line on stone wall -->
-            <line x1="0" y1="68" x2="36" y2="68" stroke="var(--cardboard-dark)" stroke-width="2" stroke-dasharray="4 2"/>
-          </g>
-
-          <!-- Stone bridge arches emerging -->
-          <path d="M240 168 L240 140 L345 140 L345 168 L322 168 A16 16 0 0 0 290 168 L272 168 A12 12 0 0 0 248 168 Z" fill="var(--surface-container-high)" stroke="var(--outline)" stroke-width="1.6"/>
-
-          <!-- Ruined stone shelter house on the left -->
-          <g transform="translate(52, 86)">
-            <polygon points="0,34 48,4 96,34" fill="var(--cardboard-dark)" stroke="var(--outline)" stroke-width="1.8"/>
-            <rect x="6" y="34" width="84" height="54" fill="var(--background)" stroke="var(--outline)" stroke-width="1.8"/>
-            <rect x="20" y="54" width="18" height="34" fill="var(--on-surface)"/>
-            <rect x="54" y="48" width="18" height="16" fill="var(--surface-container-high)" stroke="var(--outline)" stroke-width="1.3"/>
-            <!-- Silt mark -->
-            <line x1="6" y1="74" x2="90" y2="74" stroke="var(--ochre)" stroke-width="2"/>
-          </g>
-
-          <!-- Campfire & cutout survivor figures -->
-          <g transform="translate(178, 134)">
-            ${isAfternoon || isNight ? `
-              <circle cx="24" cy="24" r="24" fill="var(--fire-glow)" opacity="0.45"/>
-              <path d="M16 32 Q24 8 32 32 Z" fill="var(--fire-amber)" stroke="var(--outline)" stroke-width="1.2"/>
-              <path d="M20 32 Q24 18 28 32 Z" fill="var(--ochre-wash)"/>
-            ` : `
-              <line x1="14" y1="32" x2="34" y2="28" stroke="var(--outline)" stroke-width="2.5"/>
-              <line x1="16" y1="27" x2="32" y2="33" stroke="var(--outline)" stroke-width="2.5"/>
-            `}
-            <!-- Cutout paper figures -->
-            <rect x="-12" y="10" width="10" height="24" fill="var(--secondary)" stroke="var(--outline)" stroke-width="1.3"/>
-            <circle cx="-7" cy="5" r="4.5" fill="var(--background)" stroke="var(--outline)" stroke-width="1.3"/>
-
-            <rect x="44" y="12" width="10" height="22" fill="var(--ochre)" stroke="var(--outline)" stroke-width="1.3"/>
-            <circle cx="49" cy="7" r="4.5" fill="var(--background)" stroke="var(--outline)" stroke-width="1.3"/>
-
-            <rect x="58" y="14" width="10" height="20" fill="var(--on-surface-variant)" stroke="var(--outline)" stroke-width="1.3"/>
-            <circle cx="63" cy="9" r="4.5" fill="var(--background)" stroke="var(--outline)" stroke-width="1.3"/>
-          </g>
-
-          <!-- Reservoir water plane (single blue accent) -->
-          <path d="M0 ${waterTop} Q160 ${waterTop - 6} 320 ${waterTop + 3} T640 ${waterTop - 2} L640 230 L0 230 Z" fill="var(--water)" opacity="0.72"/>
-          <path d="M0 ${waterTop} Q160 ${waterTop - 6} 320 ${waterTop + 3} T640 ${waterTop - 2}" fill="none" stroke="var(--water-deep)" stroke-width="2"/>
-        </svg>`;
+    function renderScene(phase) {
+      const scenes = {
+        prologue: ['cabina', 'L’aigua entra entre els seients de l’avió.'],
+        morning: ['poble', 'Vilanera emergeix de la boira del pantà.'],
+        afternoon: ['foc', 'Els supervivents conversen al voltant del foc.'],
+        night: ['nit', 'El quadern de l’Àlex a la llum del fanal.'],
+        epilogue: ['comissio', 'La comissió espera la declaració de l’Àlex.']
+      };
+      const [file, description] = scenes[phase];
+      return `<div class="scene ${phase}">
+        <img src="${file}.webp" alt="${description}">
+        ${phase === 'prologue' ? `<div class="flood" style="height:${floodHeight()}%"></div>` : ''}
+      </div>`;
     }
 
-    /* =========================================================================
-       RENDER VIEWS
-       ========================================================================= */
+    function floodHeight() {
+      return 4 + 30 * (1 - state.prologue.timeLeft / 90);
+    }
+
+    function speech(id, words) {
+      return `<div class="speech">
+        <div>${renderPortraitSvg(id)}</div>
+        <div class="balloon"><strong>${SURVIVOR_META[id].name}</strong><p>${words}</p></div>
+      </div>`;
+    }
+
     function renderHeaderMeta() {
       const waterTag = document.getElementById(`header-water-tag`);
       if (waterTag) {
@@ -2653,7 +2586,7 @@
         <main class="opening">
           <img class="paper-art" src="portada.webp" alt="Aigües baixes. L’Àlex contempla el campanar i l’avió estavellat.">
           <section class="opening-note">
-            <span class="kicker">Vallfosca · Novembre · v1.2</span>
+            <span class="kicker">Vallfosca · Novembre · v1.3</span>
             <h1>El poble torna<br>a emergir.</h1>
             <p>El pantà és al 12 %. Entre les teulades de Vilanera, l’avió s’enfonsa pel morro.</p>
             <p>Ets l’Àlex. Tens <strong>90 segons</strong> per ajudar els altres i dues mans per endur-te el que puguis.</p>
@@ -2704,10 +2637,10 @@
               <div class="tape-corner tape-tl"></div>
               <div class="tape-corner tape-tr"></div>
               <div class="diorama-svg-wrap">
-                ${renderDioramaSvg()}
+                ${renderScene('prologue')}
               </div>
               <div class="diorama-caption">
-                <span>Secció de cartró · El morro s’enfonsa primer</span>
+                <span>El morro s’enfonsa primer</span>
                 <span>Accions fetes: ${p.completed.length}/${PROLOGUE_ACTIONS.length}</span>
               </div>
             </div>
@@ -2799,6 +2732,13 @@
         </div>`;
     }
 
+    function renderNotebookReaction() {
+      const reaction = state.flags.notebookReadReaction;
+      const start = reaction.indexOf('«');
+      const id = state.notebookEntries.at(-1).version === 'suavitzada' ? 'montse' : 'dani';
+      return `<p>${reaction.slice(0, start)}</p>${speech(id, reaction.slice(start))}`;
+    }
+
     function renderAfternoonPhase() {
       if (state.afternoonStep === `situation`) {
         const card = getSituationCard(state.day);
@@ -2823,9 +2763,7 @@
             <span class="kicker">Conseqüència visible del quadern</span>
             <h2 class="section-heading">Algú ha llegit el teu quadern</h2>
             <blockquote>${state.notebookEntries.at(-1).text}</blockquote>
-            <div class="dialogue-box">
-              <p class="dialogue-quote">${state.flags.notebookReadReaction}</p>
-            </div>
+            ${renderNotebookReaction()}
             <p style="margin-top:var(--space-sm); color:var(--on-surface-variant);">${(state.flags.trustChanges || []).join(' · ')}</p>
             <button type="button" class="btn btn-primary" onclick="continueFromNotebookRead()">
               Continuar amb el racionament
@@ -2919,11 +2857,8 @@
               </button>
             </div>
           ` : `
-            <div class="dialogue-box ${state.talkDialogue.cls}">
-              <span class="kicker">${state.talkDialogue.speaker}</span>
-              <p class="dialogue-quote">${state.talkDialogue.quote}</p>
-              <div class="kicker" style="color:var(--secondary);">${state.talkDialogue.note}</div>
-            </div>
+            ${speech(state.talkedTo, state.talkDialogue.quote)}
+            <p class="kicker">${state.talkDialogue.note}</p>
             <div style="margin-top:var(--space-md);">
               <button type="button" class="btn btn-primary" onclick="goToNightPhase()">
                 Obrir el quadern · Passar a la nit
@@ -2986,6 +2921,7 @@
       return `
         <div class="workspace-grid">
           <main style="display:grid; gap:var(--space-md);">
+            <div class="diorama-frame">${renderScene('epilogue')}</div>
             <div class="washi-card is-cinnabar">
               <span class="kicker">Epíleg del prototip · Taula de la Comissió d’Investigació</span>
               <h2 class="section-heading">${verdictTitle}</h2>
@@ -3049,9 +2985,7 @@
               <div class="tape-corner tape-tl"></div>
               <div class="tape-corner tape-tr"></div>
               <div class="diorama-svg-wrap">
-                ${state.day === 2 && state.phase === 'afternoon'
-                  ? '<div class="fire-scene"><img src="foc.webp" alt="La Montse conversa vora el foc entre les ruïnes de Vilanera."></div>'
-                  : renderDioramaSvg()}
+                ${renderScene(state.phase)}
               </div>
               <div class="diorama-caption">
                 <span>Vilanera · Dia ${state.day} (${state.phase === `morning` ? `Matí de boira` : (state.phase === `afternoon` ? `Tarda al foc` : `Nit al refugi`)})</span>
