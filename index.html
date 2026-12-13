@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="artifact-type" content="tool">
   <meta name="design-style" content="kiln">
-  <title>Aigües baixes · Prototip jugable (v1.3)</title>
+  <title>Aigües baixes · Prototip jugable (v1.4)</title>
   <link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Geist+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Shippori+Mincho:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -1034,14 +1034,14 @@
     .choice-card.is-selected { background:#d5e8e4; border:2px solid #226265; }
     .choice-title { font-size:1.18rem; }
     .speech { display:grid; grid-template-columns:clamp(48px,10vw,82px) 1fr; gap:16px; align-items:start; margin:18px 0; }
-    .speech svg { display:block; width:100%; border:3px solid #fff9e9; box-shadow:1px 3px 6px #38221959; transform:rotate(-4deg); }
+    .speech .portrait { display:block; width:100%; border:3px solid #fff9e9; box-shadow:1px 3px 6px #38221959; transform:rotate(-4deg); }
     .balloon { background:#fffcf2; border:2px solid #4d382b; position:relative; border-radius:22px 28px 24px 16px; padding:14px 18px; box-shadow:3px 4px 0 #bda78077; }
     .balloon::before { content:''; position:absolute; top:22px; left:-9px; width:14px; height:14px; background:#fffcf2; border:solid #4d382b; border-width:0 0 2px 2px; transform:rotate(45deg); }
     .balloon p, blockquote { font:1.22rem/1.48 var(--hand); color:#213c53; margin:6px 0; }
     .scene { position:relative; overflow:hidden; aspect-ratio:1.52; background:#47321f; }
-    .scene img { width:100%; height:100%; display:block; object-fit:cover; }
+    .scene > img { width:100%; height:100%; display:block; object-fit:cover; }
     .scene.afternoon { aspect-ratio:1.21; }
-    .scene.afternoon img { object-position:50% 17%; }
+    .scene.afternoon > img { object-position:50% 17%; }
     .flood { position:absolute; inset:auto 0 0; background:linear-gradient(#83ced488,#0e4966ce); border-top:3px solid #e7f6ebaa; clip-path:polygon(0 6%,18% 0,40% 7%,67% 1%,85% 6%,100% 0,100% 100%,0 100%); }
     .diorama-svg-wrap { min-height:0; }
     @media(max-width:640px) {
@@ -1052,6 +1052,33 @@
       .diorama-frame { padding:6px; }
       .diorama-caption { flex-wrap:wrap; gap:4px; }
     }
+    .portrait { display:block; width:100%; height:auto; }
+    .portrait.pale { filter:saturate(.6); }
+    .paper-cast {
+      position:absolute; inset:auto 0 0; display:flex; flex-wrap:wrap; align-items:end;
+      justify-content:space-evenly; gap:5px 0; padding:24px 2px 6px;
+      background:linear-gradient(transparent,#24180fbf);
+    }
+    .paper-cast strong { flex-basis:100%; text-align:center; font: bold 16px Georgia,serif; color:white; text-shadow:0 1px 4px #180f08,0 1px 6px black; }
+    .cutout,.journal-tab {
+      cursor:pointer; padding:0; border:0; color:#372b23; background:transparent;
+      font: bold clamp(12px,1.3vw,16px) Georgia,serif; touch-action:manipulation;
+    }
+    .cutout { width:24%; max-width:130px; }
+    .cutout .portrait { width:80%; margin:auto; border:2px solid ivory; transform:rotate(-3deg); box-shadow:1px 3px 6px #21141080; }
+    .cutout:nth-child(even) .portrait { transform:rotate(3deg); }
+    .cutout span,.journal-tab { display:block; position:relative; background:#fff0c9; padding:5px 1px; box-shadow:1px 2px 3px #24181080; }
+    .cutout small { display:block; font:12px/1.2 sans-serif; }
+    .cutout:disabled { cursor:default; opacity:.78; }
+    .cutout:enabled:hover span,.cutout:focus-visible span,.journal-tab:hover { background:#ffda8c; }
+    .cutout:focus-visible,.journal-tab:focus-visible { outline:3px solid white; }
+    .journal-tab { position:absolute; bottom:8%; left:12%; padding:12px; transform:rotate(-4deg); }
+    .scene.prologue { aspect-ratio:1.35; }
+    .cabin .cutout:not(.supply) { width:30%; }
+    .cabin .supply span { background:#d6e8df; font-size:clamp(10px,1.2vw,15px); }
+    .cabin .supply { min-height:44px; }
+    .notebook-select:focus { outline:3px solid var(--water); }
+    @media(max-width:480px) { .scene.prologue { aspect-ratio:1.04; } }
   </style>
 </head>
 <body>
@@ -1061,7 +1088,7 @@
       <header class="notebook-header">
         <div>
           <div class="header-meta">
-            <span class="kicker">Fase 1 · v1.3</span>
+            <span class="kicker">Fase 1 · v1.4</span>
             <span class="tag-chip is-water" id="header-water-tag">Pantà de Vallfosca · 12%</span>
           </div>
           <h1 class="display-title">Aigües baixes</h1>
@@ -1556,12 +1583,14 @@
 
       state.prologue.activeActionId = actionId;
       state.prologue.activeProgress = 0;
+      saveState();
       render();
     }
 
     function cancelPrologueAction() {
       state.prologue.activeActionId = null;
       state.prologue.activeProgress = 0;
+      saveState();
       render();
     }
 
@@ -2332,58 +2361,49 @@
     /* =========================================================================
        CUTOUT CARDBOARD DIORAMA & PORTRAITS (INLINE SVG ART)
        ========================================================================= */
-    function renderPortraitSvg(id) {
-      const s = state.survivors[id];
-      const distressed = s.health < 55 || s.cold > 55;
-      if (id === `alex`) {
-        return `
-          <svg viewBox="0 0 60 68" aria-hidden="true">
-            <rect width="60" height="68" fill="var(--cardboard-light)"/>
-            <path d="M10 68 C12 50, 48 50, 50 68 Z" fill="var(--secondary)"/>
-            <ellipse cx="30" cy="30" rx="13" ry="15" fill="var(--background)" stroke="var(--outline)" stroke-width="1.5"/>
-            <path d="M17 26 C18 13, 42 13, 43 26 C38 20, 22 20, 17 26 Z" fill="var(--outline)"/>
-            <circle cx="25" cy="30" r="1.7" fill="var(--outline)"/>
-            <circle cx="35" cy="30" r="1.7" fill="var(--outline)"/>
-            <path d="M25 38 Q30 ${distressed ? `36` : `40`} 35 38" fill="none" stroke="var(--outline)" stroke-width="1.5"/>
-          </svg>`;
+    function renderPortrait(id) {
+      const person = state.survivors[id];
+      const cold = person.health < 55 || person.cold > 55;
+      return `<img class="portrait ${cold ? 'pale' : ''}" src="${id}.webp" alt="">`;
+    }
+
+    function focusDecision(target) {
+      const control = document.querySelector(target);
+      if (!control) return;
+      control.focus({preventScroll:true});
+      control.scrollIntoView({block:'center'});
+    }
+
+    function cabinControls() {
+      const p = state.prologue;
+      const labels = {grab_medkit:'Farmaciola', grab_radio:'Ràdio', grab_flightlog:'Quadern', grab_rations:'Menjar'};
+      return `<div class="paper-cast cabin">${PROLOGUE_ACTIONS.map(act => {
+        const done = p.completed.includes(act.id);
+        const active = p.activeActionId === act.id;
+        const full = act.isObject && p.objectsCarried >= p.maxObjects;
+        const id = act.id.slice(5);
+        const label = act.isObject ? labels[act.id] : SURVIVOR_META[id].name.split(' ')[0];
+        const status = done ? '✓' : active ? 'En curs' : full ? 'Mans plenes' : act.durationSec + ' s';
+        return `<button class="cutout ${act.isObject ? 'supply' : ''}" aria-label="${act.title} · ${status}"
+          ${done || p.activeActionId || full ? 'disabled' : ''} onclick="triggerPrologueAction('${act.id}')">
+          ${act.isObject ? '' : renderPortrait(id)}<span>${label}<small>${status}</small></span></button>`;
+      }).join('')}</div>`;
+    }
+
+    function sceneControls(phase) {
+      if (phase === 'prologue') return cabinControls();
+      if (phase === 'night') {
+        return `<button class="journal-tab" onclick="focusDecision('.choice-card.is-selected, .choice-stack button:first-child')">Escriure al quadern</button>`;
       }
-      if (id === `ricard`) {
-        return `
-          <svg viewBox="0 0 60 68" aria-hidden="true">
-            <rect width="60" height="68" fill="var(--cardboard-light)"/>
-            <path d="M8 68 C12 49, 48 49, 52 68 Z" fill="var(--water-deep)"/>
-            <rect x="20" y="53" width="20" height="4" fill="var(--ochre)"/>
-            <ellipse cx="30" cy="30" rx="13" ry="15" fill="var(--background)" stroke="var(--outline)" stroke-width="1.5"/>
-            <path d="M17 25 C19 14, 41 14, 43 25 Z" fill="var(--on-surface-variant)"/>
-            <line x1="23" y1="29" x2="27" y2="30" stroke="var(--outline)" stroke-width="1.6"/>
-            <line x1="33" y1="30" x2="37" y2="29" stroke="var(--outline)" stroke-width="1.6"/>
-            <path d="M24 39 Q30 36 36 39" fill="none" stroke="var(--tertiary)" stroke-width="1.5"/>
-            <line x1="37" y1="22" x2="40" y2="27" stroke="var(--tertiary)" stroke-width="1.5"/>
-          </svg>`;
-      }
-      if (id === `dani`) {
-        return `
-          <svg viewBox="0 0 60 68" aria-hidden="true">
-            <rect width="60" height="68" fill="var(--cardboard-light)"/>
-            <path d="M10 68 C14 50, 46 50, 50 68 Z" fill="var(--ochre)"/>
-            <ellipse cx="30" cy="31" rx="12.5" ry="14.5" fill="var(--background)" stroke="var(--outline)" stroke-width="1.5"/>
-            <path d="M16 25 C17 14, 43 14, 44 25 L41 19 L19 19 Z" fill="var(--tertiary)"/>
-            <circle cx="25" cy="30" r="1.7" fill="var(--outline)"/>
-            <circle cx="35" cy="30" r="1.7" fill="var(--outline)"/>
-            <path d="M25 38 Q30 ${distressed ? `37` : `41`} 35 37" fill="none" stroke="var(--outline)" stroke-width="1.5"/>
-          </svg>`;
-      }
-      return `
-        <svg viewBox="0 0 60 68" aria-hidden="true">
-          <rect width="60" height="68" fill="var(--cardboard-light)"/>
-          <path d="M10 68 C13 48, 47 48, 50 68 Z" fill="var(--on-surface-variant)"/>
-          <circle cx="30" cy="14" r="6" fill="var(--surface-container-high)" stroke="var(--outline)" stroke-width="1.3"/>
-          <ellipse cx="30" cy="31" rx="12.5" ry="14.5" fill="var(--background)" stroke="var(--outline)" stroke-width="1.5"/>
-          <path d="M17 26 C18 16, 42 16, 43 26 C37 21, 23 21, 17 26 Z" fill="var(--surface-container-high)"/>
-          <circle cx="25" cy="30" r="1.6" fill="var(--outline)"/>
-          <circle cx="35" cy="30" r="1.6" fill="var(--outline)"/>
-          <path d="M26 39 Q30 40 34 39" fill="none" stroke="var(--outline)" stroke-width="1.4"/>
-        </svg>`;
+      const morning = phase === 'morning';
+      const talk = phase === 'afternoon' && state.afternoonStep === 'talk' && !state.talkedTo;
+      if (!morning && !talk) return '';
+      const ids = morning ? morningActors().map(actor => actor.id) : ['dani','montse','ricard'];
+      return `<div class="paper-cast"><strong>${morning ? 'Tria a qui assignes una tasca' : 'Amb qui vols parlar?'}</strong>
+        ${ids.map(id => {
+          const action = morning ? `focusDecision('#task-${id}')` : `talkToCharacter('${id}'); focusDecision('.speech')`;
+          return `<button class="cutout" onclick="${action}">${renderPortrait(id)}<span>${SURVIVOR_META[id].name.split(' ')[0]}</span></button>`;
+        }).join('')}</div>`;
     }
 
     function renderScene(phase) {
@@ -2398,6 +2418,7 @@
       return `<div class="scene ${phase}">
         <img src="${file}.webp" alt="${description}">
         ${phase === 'prologue' ? `<div class="flood" style="height:${floodHeight()}%"></div>` : ''}
+        ${sceneControls(phase)}
       </div>`;
     }
 
@@ -2406,8 +2427,8 @@
     }
 
     function speech(id, words) {
-      return `<div class="speech">
-        <div>${renderPortraitSvg(id)}</div>
+      return `<div class="speech" tabindex="-1">
+        <div>${renderPortrait(id)}</div>
         <div class="balloon"><strong>${SURVIVOR_META[id].name}</strong><p>${words}</p></div>
       </div>`;
     }
@@ -2496,7 +2517,7 @@
               return `
                 <article class="survivor-card ${isCrit ? `is-critical` : ``}">
                   <div class="survivor-head">
-                    <div class="portrait-box">${renderPortraitSvg(id)}</div>
+                    <div class="portrait-box">${renderPortrait(id)}</div>
                     <div>
                       <h3 class="survivor-name">${meta.name}, ${meta.age}</h3>
                       <div class="survivor-role">${meta.role}</div>
@@ -2586,7 +2607,7 @@
         <main class="opening">
           <img class="paper-art" src="portada.webp" alt="Aigües baixes. L’Àlex contempla el campanar i l’avió estavellat.">
           <section class="opening-note">
-            <span class="kicker">Vallfosca · Novembre · v1.3</span>
+            <span class="kicker">Vallfosca · Novembre · v1.4</span>
             <h1>El poble torna<br>a emergir.</h1>
             <p>El pantà és al 12 %. Entre les teulades de Vilanera, l’avió s’enfonsa pel morro.</p>
             <p>Ets l’Àlex. Tens <strong>90 segons</strong> per ajudar els altres i dues mans per endur-te el que puguis.</p>
@@ -2601,7 +2622,7 @@
                   return `
                     <div class="survivor-card">
                       <div class="survivor-head">
-                        <div class="portrait-box">${renderPortraitSvg(id)}</div>
+                        <div class="portrait-box">${renderPortrait(id)}</div>
                         <div>
                           <h3 class="survivor-name">${m.name}, ${m.age}</h3>
                           <div class="survivor-role">${m.role}</div>
@@ -2685,7 +2706,7 @@
         </div>`;
     }
 
-    function renderMorningPhase() {
+    function morningActors() {
       const actors = [
         { id: `alex`, label: `Àlex Serra (Tu)` },
         { id: `dani`, label: `Dani Ferrer (Bono: Pescar / Fuselatge)` },
@@ -2694,7 +2715,11 @@
       if (state.day === 3 && state.survivors.ricard.conscious) {
         actors.push({ id: `ricard`, label: `Ricard Bosch (Lúcid, força limitada)` });
       }
+      return actors;
+    }
 
+    function renderMorningPhase() {
+      const actors = morningActors();
       return `
         <div class="washi-card">
           <span class="kicker">Dia ${state.day} · Fase 1: Matí</span>
@@ -2999,6 +3024,8 @@
     }
 
     function render() {
+      const previousScene = document.querySelector('.scene')?.className;
+      const choosingSpeaker = !!document.querySelector('.afternoon .cutout');
       document.body.dataset.screen = state.screen;
       renderHeaderMeta();
       const root = document.getElementById(`app-root`);
@@ -3008,6 +3035,11 @@
       else if (state.screen === `prologue`) root.innerHTML = renderPrologueView();
       else if (state.screen === `day`) root.innerHTML = renderDayView();
       else root.innerHTML = renderEpilogueView();
+      const scene = root.querySelector('.scene');
+      if (scene && previousScene && (previousScene !== scene.className ||
+          (!choosingSpeaker && scene.querySelector('.afternoon .cutout')))) {
+        scene.scrollIntoView({block:'center'});
+      }
     }
 
     /* =========================================================================
