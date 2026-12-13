@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="artifact-type" content="tool">
   <meta name="design-style" content="kiln">
-  <title>Aigües baixes · Prototip jugable (v1.1)</title>
+  <title>Aigües baixes · Prototip jugable (v1.2)</title>
   <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Shippori+Mincho:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -953,6 +953,58 @@
         scroll-behavior: auto !important;
       }
     }
+    .notebook-desk { overflow:clip; }
+    body[data-screen="cover"] { padding:0; background:#241e19; }
+    [data-screen="cover"] .notebook-desk { max-width:none; border:0; box-shadow:none; }
+    [data-screen="cover"] :is(.notebook-header,.phase-ribbon) { display:none; }
+    [data-screen="cover"] .notebook-desk::before { display:none; }
+    [data-screen="cover"] .notebook-inner { padding:0; display:block; }
+    .opening {
+      min-height:100svh; display:grid; grid-template-columns: min(52vw,56.25svh) minmax(0,480px);
+      justify-content:center; align-items:center; gap:5vw;
+      background:linear-gradient(105deg,#291c16,#533524 50%,#241c18);
+    }
+    .opening .paper-art { width:100%; max-height:none; box-shadow:0 10px 40px #140b08aa; }
+    .opening-note {
+      background:repeating-linear-gradient(transparent 0 29px,#8d795427 29px 30px),#f5e5c7;
+      padding:clamp(24px,4vw,56px); color:#39291f; box-shadow:0 14px 36px #160e0a80;
+      margin-right:24px; border-left:5px solid #aa553a;
+    }
+    .opening h1 { font: bold clamp(36px,4vw,62px)/1.02 Georgia,serif; letter-spacing:-.04em; margin:24px 0; }
+    .opening p { font: 19px/30px Georgia,serif; margin:0 0 18px; }
+    .opening .btn { width:100%; background:#154849; color:#fff6dd; padding:16px; }
+    .opening summary { cursor:pointer; padding:16px 0 0; font-weight:bold; }
+    .opening details[open] summary { margin-bottom:16px; }
+    .prologue-timer-bar { position:sticky; top:0; z-index:8; background:#e4ede5; box-shadow:0 5px 12px #362c221f; }
+    .workspace-grid main { align-content:start; }
+    .fire-scene { aspect-ratio:1.04; }
+    .dialogue-box, blockquote { font: 1.1rem/1.6 Georgia,serif; }
+    blockquote { margin:16px 0; padding:12px 18px; border-left:3px solid #9a543b; background:#f4e3c3; }
+    @media(max-width:740px) and (orientation:portrait) {
+      .opening { display:block; position:relative; }
+      .opening .paper-art { height:min(100svh,200vw); object-fit:cover; object-position:50% 30%; }
+      .opening-note { position:relative; margin:max(-28svh,-56vw) 14px 0; padding:18px; }
+      .opening-note h1, .opening-note p:first-of-type { display:none; }
+      .opening-note p { font:17px/23px Georgia,serif; margin:8px 0 12px; }
+    }
+    @media(max-width:740px) {
+      .notebook-inner { gap:10px; padding:12px 10px 18px 18px; }
+      .notebook-header { gap:6px; padding-bottom:6px; }
+      .display-title { font-size:26px; margin:0; }
+      .seal-stamp,.subhead-moss,.step-pills,.resource-note { display:none; }
+      .header-controls { display:flex; flex-wrap:wrap; gap:4px; }
+      .header-controls .btn { font-size:10px; padding:5px; letter-spacing:0; }
+      .resources-strip { grid-template-columns:repeat(5,minmax(0,1fr)); gap:2px; }
+      .resource-tile { padding:6px 1px; text-align:center; border-left:0; }
+      .resource-tile .kicker { font-size:10px; letter-spacing:0; text-transform:none; line-height:1.1; min-height:23px; display:block; }
+      .resource-val { font-size:19px; }
+      .prologue-timer-bar { padding:7px; gap:6px; margin:0; }
+      .timer-readout { font-size:28px; }
+      .prologue-timer-bar .kicker { display:none; }
+      [data-screen="prologue"] .diorama-frame { display:none; }
+      .action-top { flex-wrap:wrap; }
+      .action-item .btn { width:100%; }
+    }
   </style>
 </head>
 <body>
@@ -962,7 +1014,7 @@
       <header class="notebook-header">
         <div>
           <div class="header-meta">
-            <span class="kicker">Fase 1 · v1.1</span>
+            <span class="kicker">Fase 1 · v1.2</span>
             <span class="tag-chip is-water" id="header-water-tag">Pantà de Vallfosca · 12%</span>
           </div>
           <h1 class="display-title">Aigües baixes</h1>
@@ -1401,6 +1453,7 @@
        PROLOGUE REAL-TIME ENGINE (90 SECONDS)
        ========================================================================= */
     function startPrologue() {
+      window.scrollTo(0, 0);
       state = createInitialState();
       state.screen = `prologue`;
       state.day = 0;
@@ -2597,39 +2650,18 @@
 
     function renderCoverView() {
       return `
-        <div class="workspace-grid">
-          <main style="display:grid; gap:var(--space-md);">
-            <div class="diorama-frame">
-              <div class="tape-corner tape-tl"></div>
-              <div class="tape-corner tape-tr"></div>
-              <div class="diorama-svg-wrap">
-                <img class="paper-art" src="portada.webp" alt="Aigües baixes. L’Àlex contempla el campanar i l’avió estavellat a Vilanera.">
-              </div>
-              <div class="diorama-caption">
-                <span>Diorama · Ruïnes de Vilanera (1962) emergent al pantà de Vallfosca</span>
-                <span>Sequera: 12%</span>
-              </div>
-            </div>
-
-            <div class="washi-card">
-              <span class="kicker">Premissa · Novembre al Prepirineu</span>
-              <h2 class="section-heading">Un avió s’enfonsa en un poble ofegat</h2>
-              <p>Un avió-taxi turbohèlice que volava de Barcelona a La Seu d’Urgell s’ha desviat de la ruta i ha acabat amarant al pantà de Vallfosca. La sequera ha deixat visible Vilanera, el poble que l’aigua va engolir el 1962.</p>
-              <p>Tu ets <strong>l’Àlex Serra</strong>, un passatger sense cap càrrec ni poder: només observes, preguntes, assignes feines i redactes el quadern cada nit. Aquest prototip comprova si cada decisió pesa des dels primers 90 segons fins al final del Dia 3.</p>
-              <div class="inline-notice">
-                <strong>Objectiu del prototip (v1.1):</strong> Sobreviure al pròleg de 90 segons en temps real, gestionar 3 dies complets (matí, tarda i nit) i comprovar com les pistes sobre el comandant Ricard i la versió que escrius al quadern condicionen la comissió.
-              </div>
-              <div style="display:flex; flex-wrap:wrap; gap:var(--space-sm); margin-top:var(--space-md);">
-                <button type="button" class="btn btn-primary" onclick="startPrologue()">
-                  Començar els 90 segons
-                </button>
-              </div>
-            </div>
-          </main>
-
+        <main class="opening">
+          <img class="paper-art" src="portada.webp" alt="Aigües baixes. L’Àlex contempla el campanar i l’avió estavellat.">
+          <section class="opening-note">
+            <span class="kicker">Vallfosca · Novembre · v1.2</span>
+            <h1>El poble torna<br>a emergir.</h1>
+            <p>El pantà és al 12 %. Entre les teulades de Vilanera, l’avió s’enfonsa pel morro.</p>
+            <p>Ets l’Àlex. Tens <strong>90 segons</strong> per ajudar els altres i dues mans per endur-te el que puguis.</p>
+            <button type="button" class="btn btn-primary" onclick="startPrologue()">Entrar a la cabina</button>
+            <details><summary>Qui viatja amb tu?</summary>
           <aside class="sidebar-stack">
             <div class="washi-card">
-              <h2 class="sub-heading">Els quatre personatges d’aquesta fase</h2>
+              <h2 class="sub-heading">Quadern de passatgers</h2>
               <div style="display:grid; gap:var(--space-sm); margin-top:var(--space-sm);">
                 ${[`alex`, `ricard`, `dani`, `montse`].map(id => {
                   const m = SURVIVOR_META[id];
@@ -2647,8 +2679,8 @@
                 }).join(``)}
               </div>
             </div>
-          </aside>
-        </div>`;
+          </aside></details></section>
+        </main>`;
     }
 
     function renderPrologueView() {
@@ -2659,9 +2691,9 @@
           <main style="display:grid; gap:var(--space-md);">
             <div class="prologue-timer-bar">
               <div>
-                <span class="kicker" style="color:var(--water-deep);">Pròleg en temps real · Cabina inundant-se</span>
+                <span class="kicker" style="color:var(--water-deep);">La cabina s’inunda</span>
                 <div class="timer-readout ${p.timeLeft <= 20 ? `is-urgent` : ``}" id="prologue-timer-val">${p.timeLeft.toFixed(1)}s</div>
-                <span style="font-size:0.84rem; color:var(--on-surface-variant);">Només tens dues mans per carregar objectes (${p.objectsCarried}/${p.maxObjects} mans ocupades). No dona temps a tot.</span>
+                <span style="font-size:0.84rem; color:var(--on-surface-variant);">Mans ocupades · ${p.objectsCarried}/${p.maxObjects}</span>
               </div>
               <button type="button" class="btn btn-water" onclick="finishPrologue(true)">
                 Saltar fora ara
@@ -3033,6 +3065,7 @@
     }
 
     function render() {
+      document.body.dataset.screen = state.screen;
       renderHeaderMeta();
       const root = document.getElementById(`app-root`);
       if (!root) return;
