@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="artifact-type" content="tool">
   <meta name="design-style" content="kiln">
-  <title>Aigües baixes · Prototip jugable (v1.5)</title>
+  <title>Aigües baixes · Prototip jugable (v1.6)</title>
   <link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Geist+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Shippori+Mincho:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -1078,6 +1078,19 @@
     .cabin .supply span { background:#d6e8df; font-size:clamp(10px,1.2vw,15px); }
     .cabin .supply { min-height:44px; }
     .notebook-select:focus { outline:3px solid var(--water); }
+    .map-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .map-heading h2 { margin:0; }
+    .map-hint,.map-summary { margin:8px 0 0; font:14px/1.35 var(--hand); color:var(--on-surface-variant); }
+    .field-map { min-height:130px; margin-top:10px; position:relative; overflow:hidden; border:2px solid #806347; background:radial-gradient(ellipse at 70% 35%,#9ec5c8 0 20%,transparent 21%),repeating-linear-gradient(165deg,transparent 0 17px,#8d714c33 18px 20px),#e8c994; clip-path:polygon(2% 5%,96% 0,100% 93%,4% 100%); }
+    .map-pin { position:absolute; border:0; background:#fff3ce; color:#4e3929; padding:5px 8px; border-radius:50%; box-shadow:1px 2px 3px #44281766; font:bold 20px var(--hand); cursor:pointer; }
+    .map-pin span { display:block; font:12px var(--hand); white-space:nowrap; }
+    .map-pin:nth-child(1) { top:15px; right:22px; }.map-pin:nth-child(2) { bottom:18px; left:42%; }.map-pin:nth-child(3) { top:58px; left:15px; }.map-pin:nth-child(4) { bottom:13px; right:18px; }
+    .map-pin.is-found { background:#7aa6a0; color:white; }
+    .evidence-strip { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+    .evidence-tag { background:#d8e7df; border:1px solid #73938b; border-radius:4px; padding:5px 7px; font:13px var(--hand); }
+    .response-row { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:14px; }
+    .response-row .choice-card { min-height:82px; }
+    @media(max-width:640px) { .response-row { grid-template-columns:1fr; } }
     @media(max-width:480px) { .scene.prologue { aspect-ratio:1.04; } }
     .atmosphere { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
     @media (prefers-reduced-motion:no-preference) {
@@ -1288,6 +1301,9 @@
         },
 
         clues: [], // array of { id, day, title, text }
+        inspectedPlaces: [],
+        inventory: [],
+        mapOpen: false,
 
         survivors: {
           alex: { health: 90, cold: 20, hunger: 15, trust: 100, statusNote: `Sencer, però xop` },
@@ -1316,6 +1332,7 @@
         rationsApplied: false,
 
         talkedTo: null,
+        talkChoice: null,
         talkDialogue: null,
 
         notebookEntries: [], // { day, version: 'certa'|'suavitzada'|'falsa', title, text, realitySummary }
@@ -1375,7 +1392,11 @@
         },
         morningAssignments: { ...fresh.morningAssignments, ...(saved.morningAssignments || {}) },
         rations: { ...fresh.rations, ...(saved.rations || {}) },
+        talkChoice: null,
         clues: Array.isArray(saved.clues) ? saved.clues : [],
+        inspectedPlaces: Array.isArray(saved.inspectedPlaces) ? saved.inspectedPlaces : [],
+        inventory: Array.isArray(saved.inventory) ? saved.inventory : [],
+        mapOpen: false,
         notebookEntries: Array.isArray(saved.notebookEntries) ? saved.notebookEntries : [],
         log: Array.isArray(saved.log) ? saved.log : []
       };
@@ -1472,9 +1493,27 @@
     function addClue(id, title, text) {
       if (state.clues.some(c => c.id === id)) return false;
       state.clues.push({ id, day: state.day, title, text });
+      const evidence = { flightlog_saved: `Quadern de vol`, insulin_case: `Estoig d’insulina`, ricard_medical_card: `Recepta mèdica`, montse_vilanera: `Memòria de Vilanera` }[id];
+      if (evidence && !state.inventory.includes(evidence)) state.inventory.push(evidence);
       addLog(`Pista`, `${title}: ${text}`);
       return true;
     }
+
+    function inspectPlace(place) {
+      if (state.inspectedPlaces.includes(place)) return;
+      const findings = {
+        tower: [`Campanar de Vilanera`, `La campana ha quedat a l’alçada de l’antic segon pis. La Montse diu que sonava quan hi havia perill.`, `montse_vilanera`],
+        bridge: [`Sota el pont`, `Hi ha marques recents al fang i un tros de tela del mateix color que la maleta de l’Oriol.`, `bridge_trace`],
+        fuselage: [`Cua de l’avió`, `Entre els cables xops trobes un adhesiu de manteniment amb una hora anterior a la tempesta.`, `flightlog_saved`],
+        house: [`Casa de l’última família`, `Darrere una paret falsa hi ha una capsa amb herbes seques i una fotografia de Vilanera abans de l’embassament.`, `montse_vilanera`]
+      }[place];
+      if (!findings) return;
+      state.inspectedPlaces.push(place);
+      addClue(findings[2], findings[0], findings[1]);
+      saveState(); render();
+    }
+
+    function toggleMap() { state.mapOpen = !state.mapOpen; render(); }
 
     function adjustTrust(survivorId, delta) {
       const s = state.survivors[survivorId];
@@ -2096,6 +2135,7 @@
     function talkToCharacter(charId) {
       if (state.talkedTo) return;
       state.talkedTo = charId;
+      state.talkChoice = null;
 
       if (charId === `dani`) {
         adjustTrust(`dani`, 10);
@@ -2189,6 +2229,23 @@
       addLog(`Foc`, `Converses a soles amb ${SURVIVOR_META[charId].name}.`);
       saveState();
       render();
+    }
+
+    function chooseTalkResponse(choice) {
+      if (!state.talkedTo || state.talkChoice) return;
+      state.talkChoice = choice;
+      const id = state.talkedTo;
+      if (choice === `press`) {
+        adjustTrust(id, -4);
+        addLog(`Foc`, `Pressiones ${SURVIVOR_META[id].name} perquè expliqui el que sap.`);
+      } else if (choice === `listen`) {
+        adjustTrust(id, 8);
+        addLog(`Foc`, `Escoltes ${SURVIVOR_META[id].name} sense interrompre’l.`);
+      } else {
+        adjustTrust(id, 3);
+        addClue(`promise_${id}_${state.day}`, `Compromís al foc`, `${SURVIVOR_META[id].name} accepta explicar-te una part més de la seva versió si arribeu vius a la comissió.`);
+      }
+      saveState(); render();
     }
 
     function goToNightPhase() {
@@ -2309,6 +2366,7 @@
         state.situationOutcomeText = ``;
         state.rationsApplied = false;
         state.talkedTo = null;
+        state.talkChoice = null;
         state.talkDialogue = null;
         state.selectedNotebookVersion = null;
         state.rations = {
@@ -2573,6 +2631,19 @@
       return `
         <aside class="sidebar-stack">
           ${renderSurvivorsPanel()}
+
+          <div class="washi-card map-card">
+            <div class="map-heading"><h2 class="sub-heading">Mapa de Vilanera</h2><button class="btn btn-compact btn-water" type="button" onclick="toggleMap()">${state.mapOpen ? `Tancar` : `Obrir`}</button></div>
+            ${state.mapOpen ? `<p class="map-hint">Toca un lloc del diorama per buscar una pista. Els llocs ja revisats queden marcats.</p>
+              <div class="field-map" role="group" aria-label="Llocs explorables de Vilanera">
+                ${[['tower','Campanar'],['bridge','Pont'],['fuselage','Cua de l’avió'],['house','Casa']].map(([id,label]) => `<button class="map-pin ${state.inspectedPlaces.includes(id) ? `is-found` : ``}" type="button" onclick="inspectPlace('${id}')" ${state.inspectedPlaces.includes(id) ? `aria-label="${label}, pista trobada"` : ``}>${state.inspectedPlaces.includes(id) ? `✓` : `·`}<span>${label}</span></button>`).join(``)}
+              </div>` : `<p class="map-summary">${state.inspectedPlaces.length}/4 llocs revisats · ${state.clues.length} pistes al quadern</p>`}
+          </div>
+
+          <div class="washi-card inventory-card">
+            <h2 class="sub-heading">Objectes i proves</h2>
+            <div class="evidence-strip">${(state.inventory.length ? state.inventory : [`Buit`]).map(item => `<span class="evidence-tag">${item}</span>`).join(``)}</div>
+          </div>
 
           <div class="washi-card is-cinnabar">
             <h2 class="sub-heading">Pistes sobre el Ricard i el desviament (${state.clues.length})</h2>
@@ -2902,8 +2973,13 @@
           ` : `
             ${speech(state.talkedTo, state.talkDialogue.quote)}
             <p class="kicker">${state.talkDialogue.note}</p>
+            ${!state.talkChoice ? `<div class="response-row" role="group" aria-label="Resposta a la conversa">
+              <button class="choice-card" type="button" onclick="chooseTalkResponse('listen')"><span class="choice-title">Escoltar</span><span class="choice-sub">Li dones espai perquè acabi la seva versió.</span></button>
+              <button class="choice-card" type="button" onclick="chooseTalkResponse('press')"><span class="choice-title">Pressionar</span><span class="choice-sub">Vols una resposta concreta abans que es faci fosc.</span></button>
+              <button class="choice-card" type="button" onclick="chooseTalkResponse('promise')"><span class="choice-title">Fer un pacte</span><span class="choice-sub">Li promets que el quadern explicarà el context.</span></button>
+            </div>` : `<div class="inline-notice">Resposta triada: ${state.talkChoice === `listen` ? `has escoltat` : state.talkChoice === `press` ? `has pressionat` : `has fet un pacte`} · Confiança actual: ${state.survivors[state.talkedTo].trust}</div>`}
             <div style="margin-top:var(--space-md);">
-              <button type="button" class="btn btn-primary" onclick="goToNightPhase()">
+              <button type="button" class="btn btn-primary" ${!state.talkChoice ? `disabled` : ``} onclick="goToNightPhase()">
                 Obrir el quadern · Passar a la nit
               </button>
             </div>
