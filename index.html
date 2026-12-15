@@ -2080,7 +2080,11 @@
         if (state.rations[id].food) food++;
         if (state.rations[id].meds) meds++;
       });
-      return { water, food, meds, heat: state.rations.fireHeat };
+      // Old saved games may retain yesterday's fire setting after the wood ran out.
+      // Treat the fire as optional and automatically fall back to zero wood.
+      const heat = Math.min(state.rations.fireHeat || 0, state.resources.heat);
+      if (state.rations.fireHeat !== heat) state.rations.fireHeat = heat;
+      return { water, food, meds, heat };
     }
 
     function applyRations() {
@@ -2933,6 +2937,7 @@
                   ${r.heat >= 1 ? `<option value="1" ${totals.heat === 1 ? `selected` : ``}>1 · Foc mínim (-1 Escalfor)</option>` : ``}
                   ${r.heat >= 2 ? `<option value="2" ${totals.heat === 2 ? `selected` : ``}>2 · Foc alt (-2 Escalfor, escalfa)</option>` : ``}
                 </select>
+                ${r.heat === 0 ? `<div class="inline-notice" style="margin-top:6px;">No queda llenya. Pots continuar sense foc, però el grup patirà més fred.</div>` : ``}
               </div>
               <div style="font-family:var(--font-label); font-size:0.78rem;">
                 Consum: Aigua ${totals.water}/${r.water} · Menjar ${totals.food}/${r.food} · Med ${totals.meds}/${r.meds}
